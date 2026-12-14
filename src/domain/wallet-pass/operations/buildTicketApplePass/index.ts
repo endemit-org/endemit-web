@@ -3,6 +3,7 @@ import "server-only";
 import type { Ticket } from "@prisma/client";
 import { fetchEventFromCmsById } from "@/domain/cms/operations/fetchEventFromCms";
 import { buildTicketQrCode } from "@/domain/ticket/operations/ticketQrCode";
+import { getTicketKind } from "@/domain/ticket/config/ticketTemplates";
 import {
   generateApplePass,
   type TicketPassState,
@@ -68,6 +69,7 @@ export async function buildTicketApplePass(
     qrContent: buildTicketQrCode(ticket),
     locale,
     state,
+    kind: getTicketKind(ticket.metadata, locale),
     webService:
       webServiceUrl && authenticationToken
         ? { url: webServiceUrl, authenticationToken }

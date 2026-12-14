@@ -37,17 +37,30 @@ export interface ApplePassTicketData {
   qrContent: string;
   locale?: "sl" | "en";
   state?: TicketPassState;
+  /**
+   * What the ticket admits (whole weekend, one evening) and its colours, for
+   * tickets whose product sets such a design. Omitted, the pass keeps the
+   * model's standard black look.
+   */
+  kind?: { label: string; background: string; text: string; accent: string } | null;
   /** PassKit web service — omitted → static pass that never updates. */
   webService?: { url: string; authenticationToken: string } | null;
 }
 
 const EXPIRY_AFTER_EVENT_MS = 2 * 24 * 60 * 60 * 1000;
 
+/** "#0c0a45" to the "rgb(12, 10, 69)" form a pass wants. */
+const hexToRgb = (hex: string) => {
+  const value = parseInt(hex.replace("#", ""), 16);
+  return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
+};
+
 // Pass field labels, keyed by ticket locale (mirrors the ticket-image approach —
 // this runs outside the next-intl request scope).
 const PASS_LABELS = {
   en: {
     attendee: "ATTENDEE",
+    ticketKind: "TICKET",
     event: "EVENT",
     time: "TIME",
     venue: "VENUE",
@@ -82,6 +95,7 @@ const PASS_LABELS = {
   },
   sl: {
     attendee: "IMETNIK",
+    ticketKind: "KARTA",
     event: "EVENT",
     time: "URA",
     venue: "LOKACIJA",
@@ -157,6 +171,11 @@ export async function generateApplePass(
           authenticationToken: data.webService.authenticationToken,
         }),
         ...(isVoided && { voided: true }),
+        ...(data.kind && {
+          backgroundColor: hexToRgb(data.kind.background),
+          foregroundColor: hexToRgb(data.kind.text),
+          labelColor: hexToRgb(data.kind.accent),
+        }),
       }
     );
   } catch (error) {
@@ -211,6 +230,15 @@ export async function generateApplePass(
       key: "attendee",
       label: labels.attendee,
       value: data.ticketHolderName,
+    });
+  }
+
+  // The kind of ticket leads the row under the strip, in the pass's own colours.
+  if (data.kind) {
+    pass.secondaryFields.push({
+      key: "ticketKind",
+      label: labels.ticketKind,
+      value: data.kind.label,
     });
   }
 

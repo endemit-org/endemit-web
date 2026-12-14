@@ -116,3 +116,25 @@ export function getTemplateById(id: string | undefined): TicketTemplate {
       return DEFAULT_TEMPLATE;
   }
 }
+
+/**
+ * What a ticket admits and the colours that say so, for the places a holder
+ * shows the ticket (profile, Apple Wallet). Null for ordinary tickets, whose
+ * product sets no design with a door label, so they keep the standard look.
+ */
+export interface TicketKind {
+  label: string;
+  background: string;
+  text: string;
+  accent: string;
+}
+
+export function getTicketKind(metadata: unknown, locale: "sl" | "en"): TicketKind | null {
+  const templateId = (metadata as { ticketTemplate?: unknown } | null)?.ticketTemplate;
+  if (typeof templateId !== "string") return null;
+  const template = getTemplateById(templateId);
+  const label = template.doorLabel?.[locale];
+  if (!label) return null;
+  const { background, text, accent } = template.colorScheme;
+  return { label, background, text, accent };
+}
