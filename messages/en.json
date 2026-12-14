@@ -2012,7 +2012,8 @@
       "discounts": "Discount Codes",
       "deploy": "Deploy Site",
       "translations": "Translations",
-      "shortLinks": "Short Links"
+      "shortLinks": "Short Links",
+      "podcasts": "Podcasts"
     },
     "translations": {
       "title": "Translations",
@@ -2200,6 +2201,23 @@
       "delete": "Delete",
       "confirmDelete": "Delete code {code}? Orders keep their history.",
       "emptyCodes": "No discount codes yet."
+    },
+    "podcasts": {
+      "title": "Podcast episodes",
+      "subtitle": "Emit episodes from the CMS. Save a QR code that opens the episode page.",
+      "statEpisodes": "Episodes",
+      "statPublished": "Published",
+      "statusPublished": "Published",
+      "statusDraft": "Unpublished",
+      "actionOpen": "Open page",
+      "empty": "No episodes found."
+    },
+    "qr": {
+      "action": "QR code",
+      "title": "QR code",
+      "download": "Download SVG",
+      "failed": "Could not generate the QR code",
+      "close": "Close"
     },
     "shortLinks": {
       "title": "Short Links",

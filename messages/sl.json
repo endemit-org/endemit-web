@@ -2012,7 +2012,8 @@
       "discounts": "Kode za popust",
       "deploy": "Deploy strani",
       "translations": "Prevodi",
-      "shortLinks": "Kratki linki"
+      "shortLinks": "Kratki linki",
+      "podcasts": "Podcasti"
     },
     "translations": {
       "title": "Prevodi",
@@ -2200,6 +2201,23 @@
       "delete": "Zbriši",
       "confirmDelete": "Zbrišem kodo {code}? Naročila obdržijo svojo zgodovino.",
       "emptyCodes": "Še ni nobene kode za popust."
+    },
+    "podcasts": {
+      "title": "Podcast epizode",
+      "subtitle": "Emit epizode iz CMS-ja. Shrani QR kodo, ki odpre stran epizode.",
+      "statEpisodes": "Epizode",
+      "statPublished": "Objavljene",
+      "statusPublished": "Objavljena",
+      "statusDraft": "Neobjavljena",
+      "actionOpen": "Odpri stran",
+      "empty": "Ni najdenih epizod."
+    },
+    "qr": {
+      "action": "QR koda",
+      "title": "QR koda",
+      "download": "Prenesi SVG",
+      "failed": "QR kode ni dalo zgenerirat",
+      "close": "Zapri"
     },
     "shortLinks": {
       "title": "Kratki linki",
