@@ -19,6 +19,8 @@ import { getCurrentUser } from "@/lib/services/auth";
 import { PERMISSIONS } from "@/domain/auth/config/permissions.config";
 import { isEventCompleted } from "@/domain/event/businessLogic";
 import { getTranslations } from "next-intl/server";
+import { PUBLIC_BASE_WEB_URL } from "@/lib/services/env/public";
+import EndemitQrButton from "@/app/_components/admin/EndemitQrButton";
 
 export const revalidate = 60;
 
@@ -119,7 +121,17 @@ export default async function AdminEventPage({
             className="aspect-square object-cover rounded-lg w-32 h-32"
           />
           <div className="flex-1">
-            <h1 className="text-2xl font-bold text-gray-900">{event.name}</h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-2xl font-bold text-gray-900">{event.name}</h1>
+              {/* No locale prefix: the Slovenian default, and the site's own
+                  locale detection sends other visitors on to /en. */}
+              <EndemitQrButton
+                url={`${PUBLIC_BASE_WEB_URL}/events/${event.uid}`}
+                fileName={`endemit-qr-event-${event.uid}`}
+                subject={event.name}
+                className="flex-shrink-0"
+              />
+            </div>
             {event.date_start && (
               <p className="text-gray-600 mt-1">
                 {formatEventDateAndTime(event.date_start)}
