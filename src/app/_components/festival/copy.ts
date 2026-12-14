@@ -210,7 +210,7 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     lineupTitle: "Line up",
     lineupSoon: "Pride čez mavo",
     lineup: "Tole je že 13. festival, pripravlamo ga od 2013. Kundiji endemitskega plemena, domači pa tuji. Imena napovemo kmalo.",
-    lineupClaim: "Brez imen. Veš zakaj prideš.",
+    lineupClaim: "Blind. Veš zaka prideš.",
     lineupPast: "Kdo je rolo prejšna leta",
     lineupPastHint: "Line up",
     timelineTitle: "Runde kart",
