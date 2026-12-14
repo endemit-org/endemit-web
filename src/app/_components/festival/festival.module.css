@@ -61,8 +61,8 @@
 
 .boil { filter: url(#fest-boil-a); }
 .boilSmall { filter: url(#fest-boil-sa); }
-.hero[data-inview="true"] .logo.boil,
-.forest[data-inview="true"] .boil { animation: boilBig 0.8s steps(1) infinite; }
+/* The tickets heading keeps its drawn outline but stands still. */
+.hero[data-inview="true"] .logo.boil { animation: boilBig 0.8s steps(1) infinite; }
 .hero[data-inview="true"] .festivalWord.boilSmall,
 .forest[data-inview="true"] .boilSmall { animation: boilSmall 0.8s steps(1) infinite; }
 /* Pictures, tags and buttons keep their tilt but sit still; only the rubber
@@ -211,9 +211,10 @@
 }
 @keyframes meteor {
   0% { opacity: 0; transform: rotate(-32deg) translate3d(60vw, 0, 0); }
-  3% { opacity: 1; }
-  16% { opacity: 1; }
-  22%, 100% { opacity: 0; transform: rotate(-32deg) translate3d(-70vw, 0, 0); }
+  /* The flight takes about a second and a half; the rest of the long cycle is dark. */
+  1% { opacity: 1; }
+  5% { opacity: 1; }
+  7%, 100% { opacity: 0; transform: rotate(-32deg) translate3d(-70vw, 0, 0); }
 }
 
 .mark {
@@ -221,8 +222,17 @@
   z-index: 2;
   width: min(78vw, 640px);
   text-align: center;
-  /* Stays put and sinks a little; the hill rises in front and takes it. */
-  transform: translate3d(0, calc(var(--h) * 9svh), 0) scale(calc(1 + var(--h) * 0.1));
+  /* Sinks while the hill rises in front, and must be wholly behind the hill
+     by the time the pinned sky lets go. The hill's height follows the screen
+     width, so on a wide screen it grows past the top and a small sink does
+     it, while on a narrow or tall screen it only reaches part of the way up
+     and the dome and wordmark have to come down to meet it.
+     --sink is that distance: from where the dome's apex starts (half the
+     screen, less the dome's own height, which follows its width) down to
+     where the dip in the hill's edge ends up (about 0.58 of the hill's width
+     above the bottom), plus a margin. */
+  --sink: max(9svh, 72svh - 0.576 * max(100vw, 900px) + 0.45 * min(96vw, 100svh));
+  transform: translate3d(0, calc(var(--h) * var(--sink)), 0) scale(calc(1 + var(--h) * 0.1));
   will-change: transform;
 }
 .markTitle { position: relative; margin: 0; }
@@ -337,6 +347,9 @@
   left: 50%;
   bottom: -2px;
   width: max(100%, 900px);
+  /* Without this the global image rule caps the hill at the screen width, and
+     on a phone it stays too low to ever cover the sky. */
+  max-width: none;
   /* Ends pushed down past its slanted painted bottom, so no sky shows under it. */
   transform: translate3d(-50%, calc(64% - var(--h) * 45%), 0) scale(calc(1 + var(--h) * 0.9));
   transform-origin: 50% 100%;
@@ -396,6 +409,67 @@
 
 /* ---- about ------------------------------------------------------------- */
 .about { background: var(--hill-far); padding-top: clamp(2rem, 6vw, 4rem); }
+/* The place from the air: one wide picture, a row of four under it. */
+.aerial {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(10px, 2vw, 18px);
+  /* Pulled up over the hero's hill, so the pictures are already rising into
+     view while the hill takes the wordmark, instead of after a whole screen
+     of empty hill. The first term undoes the section's own top padding. */
+  margin-top: calc(clamp(2rem, 6vw, 4rem) * -1 - 42svh);
+  margin-bottom: clamp(3rem, 8vw, 6rem);
+}
+/* The Drava, as a sign: five lines that run in from the left as the page
+   scrolls and out to the right as they leave, passing behind the pictures of
+   the real river. Drawn by scroll position alone, so the river stands still
+   whenever the page does. */
+.river {
+  /* --in: 0 when the river enters at the bottom of the screen, 1 once it has
+     climbed about a third of the way up. --out: 0 until the river is past
+     the middle of the screen, 1 before it reaches the top. Where --p is never
+     set (reduced motion) the river is simply drawn. */
+  --in: clamp(0, (var(--p, 1) + 0.95) / 0.6, 1);
+  --out: clamp(0, (var(--p, -1) + 0.1) / 0.5, 1);
+  position: absolute;
+  /* Behind the wide picture, level with the river in it, so the lines run
+     into the photograph from one side and out of it on the other. */
+  top: 46%;
+  left: calc(50% - 50vw);
+  z-index: -1;
+  translate: 0 -50%;
+  width: 100vw;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.river path {
+  fill: none;
+  stroke: #2fbfa6;
+  stroke-width: 9;
+  stroke-linecap: round;
+  /* One dash as long as the line, one gap as long: the offset slides the dash
+     in from the left (1 to 0) and on out to the right (0 to -1). The thinner
+     lines set off a little later and catch up. */
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: calc(
+    1 - clamp(0, var(--in) * (1 + var(--lag, 0)) - var(--lag, 0), 1)
+      - clamp(0, var(--out) * (1 + var(--lag, 0)) - var(--lag, 0), 1) * 1.05
+  );
+}
+.river path:nth-child(2) { --lag: 0.2; stroke: #7fe3cf; stroke-width: 3.5; }
+.river path:nth-child(3) { --lag: 0.35; stroke: var(--lilac); stroke-width: 2.5; opacity: 0.8; }
+.river path:nth-child(4) { --lag: 0.5; stroke: #1c8f88; stroke-width: 5; }
+.river path:nth-child(5) { --lag: 0.65; stroke: #bff3e8; stroke-width: 1.5; opacity: 0.8; }
+/* A phone shows the first stretch of a wider river, so the waves stay tall. */
+@media (max-width: 700px) { .river { width: 170vw; } }
+.aerial .shot { position: relative; z-index: 1; }
+.aerial .shot { grid-column: auto; --ratio: 4 / 3; }
+.aerial .shot:first-of-type { grid-column: 1 / -1; }
+@media (min-width: 760px) {
+  .aerial { grid-template-columns: repeat(4, 1fr); }
+  .aerial .shot:first-of-type { --ratio: 16 / 9; }
+}
 .aboutGrid { display: grid; gap: 2.4rem; }
 .motto {
   margin: 2.2rem 0 0;
@@ -410,40 +484,46 @@
   .aboutGrid { grid-template-columns: 1.05fr 1fr; align-items: end; gap: 5rem; }
 }
 
-/* ---- marquee: one phrase repeated, advancing in steps -------------------- */
+/* ---- band: the festival's phrases, once, standing still ----------------- */
 .marquee {
-  overflow: hidden;
-  padding: 0.55rem 0 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35em 0;
+  margin: 0;
+  padding: 0.7rem var(--gutter) 0.55rem;
   border-block: 2px solid var(--red);
   background: var(--hill-near);
   color: var(--red);
   font-family: var(--font-heading), sans-serif;
-  font-size: clamp(1.5rem, 6vw, 2.6rem);
+  font-size: clamp(1.15rem, 3.4vw, 1.9rem);
   letter-spacing: 0.12em;
   line-height: 1;
+  text-align: center;
   text-transform: uppercase;
-  white-space: nowrap;
 }
-.marqueeTrack { display: inline-flex; animation: marquee 22s steps(110) infinite; will-change: transform; }
-.marqueeTrack > span { display: inline-flex; align-items: center; gap: 1.1em; padding-right: 1.1em; }
-.marqueeTrack img { width: 0.8em; height: auto; }
-@keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
+.marquee span:not(:last-child)::after { content: "·"; margin: 0 0.7em; color: var(--salmon); }
 
 /* ---- film -------------------------------------------------------------- */
 .film { background: var(--hill-mid); padding-bottom: calc(max(100vw, 900px) * 0.5 + 2rem); }
-.filmGrid { display: grid; gap: 2.2rem; align-items: center; }
+/* The film stands alone, as large as the screen allows, with two silent
+   clips leaning in from the sides on wide screens. */
+.filmStage { display: grid; justify-items: center; align-items: center; }
+.filmSide { display: none; }
 .filmPoster {
-  --tilt: -2.2deg;
+  --tilt: -1.2deg;
   position: relative;
-  width: min(74vw, 340px);
+  z-index: 1;
+  width: min(88vw, 78svh * 9 / 16, 460px);
   margin: 0 auto;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
   color: var(--cream);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
 }
-.filmPoster video, .filmPoster img {
+.filmPoster video, .filmPoster img, .filmSide video {
   display: block;
   width: 100%;
   aspect-ratio: 9 / 16;
@@ -456,17 +536,38 @@
   left: 50%;
   top: 50%;
   translate: -50% -50%;
-  width: 84px;
-  height: 84px;
+  width: clamp(92px, 24vw, 128px);
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: var(--red);
+  box-shadow: 0 0 0 10px rgba(238, 59, 79, 0.28);
+  transition: scale 0.15s;
 }
-.filmPlay svg { width: 30px; height: 30px; margin-left: 5px; }
+.filmPlay svg { width: 38%; height: 38%; margin-left: 6%; }
+.filmPoster:hover .filmPlay, .filmPoster:focus-visible .filmPlay { scale: 1.08; }
+.filmCta {
+  position: absolute;
+  left: 50%;
+  bottom: 1.4rem;
+  translate: -50% 0;
+  padding: 0.5em 1em 0.42em;
+  background: var(--cream);
+  color: var(--hill-near);
+  font-family: var(--font-heading), sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
 @media (min-width: 900px) {
-  .filmGrid { grid-template-columns: 1fr auto; gap: 5rem; }
-  .filmPoster { width: 340px; }
+  .filmStage { grid-template-columns: 1fr auto 1fr; gap: 0; }
+  .filmSide { display: block; width: min(100%, 300px); opacity: 0.55; }
+  .filmSide video { border-color: var(--lilac); }
+  .filmSide:first-child { justify-self: end; margin-right: -2.5rem; rotate: -5deg; translate: 0 2rem; }
+  .filmSide:nth-child(2) { order: 3; justify-self: start; margin-left: -2.5rem; rotate: 4.5deg; translate: 0 -1.5rem; }
 }
 
 .dialog {
@@ -483,6 +584,8 @@
 .dialog::backdrop { background: rgba(2, 2, 12, 0.9); }
 .dialogBody { height: 100%; display: grid; place-items: center; overflow: auto; }
 .dialogBody video { max-width: 100%; max-height: 100dvh; }
+.shot .dialogBody { cursor: zoom-out; }
+.shot .dialogBody video { cursor: default; }
 .dialogBody img { display: block; width: max(100%, 1100px); max-width: none; height: auto; }
 .gallery { overflow-y: auto; overscroll-behavior: contain; }
 .wall { columns: 2; column-gap: 8px; padding: calc(4.6rem + env(safe-area-inset-top)) 8px 2rem; }
@@ -517,7 +620,7 @@
   translate: 0 var(--drop, 0);
 }
 .shot > button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-.shot img, .shot > video {
+.shot img, .shot > button > video {
   display: block;
   width: 100%;
   height: 100%;
@@ -526,30 +629,35 @@
   border: 3px solid var(--cream);
   background: var(--hill-mid);
 }
-.shot[data-tone="night"] img, .shot[data-tone="night"] > video { border-color: var(--lilac); }
+.shot[data-tone="night"] img, .shot[data-tone="night"] > button > video { border-color: var(--lilac); }
 
 /* ---- mystery line up, standing on the near hill -------------------------- */
 .lineup { margin: calc(max(100vw, 900px) * -0.42) 0 clamp(4rem, 12vw, 8rem); }
 .lineupHead { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; }
 .lineupHead h3 { margin: 0; font-family: var(--font-heading), sans-serif; font-weight: 600; font-size: clamp(2.6rem, 9vw, 4.4rem); line-height: 0.9; text-transform: uppercase; color: var(--red); }
-.lineup ol { list-style: none; margin: 1.6rem 0 0; padding: 0; font-family: var(--font-heading), sans-serif; font-size: clamp(1.7rem, 5.6vw, 2.5rem); line-height: 1; }
-.lineup li { display: flex; align-items: center; gap: 0.6em; padding: 0.42em 0; border-bottom: 2px dashed rgba(244, 167, 143, 0.3); }
-.lineup li > span:first-child { flex: none; width: 1.5em; font-size: 0.55em; letter-spacing: 0.12em; color: var(--lilac); }
-.lineup li i {
-  display: inline-block;
-  width: calc(var(--w) * 0.56em);
-  max-width: 34vw;
-  height: 0.74em;
-  margin-right: 0.3em;
-  background: var(--salmon);
-}
-.lineup li:nth-child(3n) i:last-child { background: var(--lilac); }
-.lineup li:nth-child(5n + 2) i:first-child { background: var(--red); }
 .lineup p { margin: 1.2rem 0 0; max-width: 34rem; }
-@media (min-width: 760px) {
-  .lineup ol { columns: 2; column-gap: 4rem; }
-  .lineup li { break-inside: avoid; }
+.lineup .lineupClaim { max-width: none; margin-top: 1.4rem; font-family: var(--font-heading), sans-serif; font-weight: 600; font-size: clamp(1.9rem, 6.4vw, 3.2rem); line-height: 0.95; text-transform: uppercase; text-wrap: balance; color: var(--cream); }
+/* Earlier editions: each year is a door to that festival's line up. */
+.lineupPast { margin-top: clamp(1.8rem, 5vw, 2.8rem); }
+.lineup .lineupPastLabel { margin: 0 0 0.9rem; font-family: var(--font-heading), sans-serif; font-size: 1.35rem; letter-spacing: 0.12em; line-height: 1; text-transform: uppercase; color: var(--lilac); }
+.lineupPast ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: clamp(10px, 2vw, 18px); max-width: 44rem; }
+.lineupPast a {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem 0.9rem;
+  border: 2px solid var(--salmon);
+  background: rgba(4, 6, 18, 0.6);
+  color: var(--salmon);
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
 }
+.lineupPast li:nth-child(odd) a { rotate: -1deg; }
+.lineupPast li:nth-child(even) a { rotate: 0.8deg; }
+.lineupPast b { font-family: var(--font-heading), sans-serif; font-weight: 600; font-size: clamp(2.6rem, 9vw, 3.8rem); line-height: 0.85; color: var(--cream); }
+.lineupPast span { font-family: var(--font-heading), sans-serif; font-size: 1.2rem; letter-spacing: 0.12em; line-height: 1; text-transform: uppercase; }
+.lineupPast i { font-style: normal; }
+.lineupPast a:hover, .lineupPast a:focus-visible { background: var(--salmon); color: var(--hill-near); }
+.lineupPast a:hover b, .lineupPast a:focus-visible b { color: var(--hill-near); }
 .collageMore { margin: 2.6rem 0 0; text-align: center; }
 
 /* Day turns to night: the painted sky opens between the two halves. */
@@ -645,7 +753,9 @@
 /* The words sit in the upper sky, clear of the camp below. */
 .tripWords {
   position: absolute;
-  inset: 0 0 38%;
+  /* Starts below the faded top of the night, so the echoes of the title do
+     not climb into the pictures above it. */
+  inset: 14% 0 30%;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -737,10 +847,23 @@
   translate: -50% -50%;
   border-radius: 50%;
   background: radial-gradient(#fff 0 12%, #ff2d4a 26%, rgba(255, 45, 74, 0) 70%);
-  animation: lamp 0.9s steps(3) infinite paused;
 }
-[data-inview="true"] .lasers::before { animation-play-state: running; }
-@keyframes lamp { 50% { scale: 1.7; opacity: 0.7; } }
+/* The same point again on top, pulsing, shown only while the rig fires. */
+.lasers::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(#fff 0 12%, #ff2d4a 26%, rgba(255, 45, 74, 0) 70%);
+  animation: laserLamp 0.9s steps(3) infinite paused, laserShow 16s steps(1) infinite paused;
+}
+[data-inview="true"] .lasers::after { animation-play-state: running; }
+/* Its own name: a second "lamp" would replace the tents' flicker and make them pulse in size. */
+@keyframes laserLamp { 50% { scale: 1.7; opacity: 0.7; } }
 .lasers span {
   position: absolute;
   top: 0;
@@ -750,7 +873,9 @@
   rotate: var(--a);
   transform-origin: 50% 0;
   opacity: 0;
-  animation: laser var(--d, 4s) steps(1) calc(var(--i) * -0.71s) infinite paused;
+  /* Two animations: the beam's own cutting, and the show that switches the
+     whole rig on for a burst and off again. */
+  animation: laser var(--d, 4s) steps(1) calc(var(--i) * -0.71s) infinite paused, laserShow 16s steps(1) infinite paused;
 }
 /* Wide haze the beam cuts through the smoke. */
 .lasers span[data-kind="cone"] {
@@ -763,9 +888,18 @@
   width: 3px;
   background: linear-gradient(#fff, #ff2d4a 6%, #ff2d4a 46%, rgba(255, 45, 74, 0) 92%);
   box-shadow: 0 0 10px 1px rgba(255, 45, 74, 0.85);
-  animation-name: laserLine;
+  animation-name: laserLine, laserShow;
 }
 [data-inview="true"] .lasers span { animation-play-state: running; }
+/* The rig is not on all the time: a long burst, a dark pause, a short burst,
+   a longer pause. Visibility rather than opacity, which the beams animate
+   themselves. */
+@keyframes laserShow {
+  0% { visibility: visible; }
+  28% { visibility: hidden; }
+  58% { visibility: visible; }
+  68% { visibility: hidden; }
+}
 /* Cut like a light desk: beams snap between positions and blink out. */
 @keyframes laser {
   0% { opacity: 0.8; transform: rotate(-7deg); }
@@ -800,36 +934,22 @@
   top: var(--y);
   width: 5%;
   height: auto;
-  translate: -50% 78%;
+  /* Down means gone: the canopy in front does not cover every spot, so a
+     sunk creature is hidden outright instead of left half in view. */
+  translate: -50% 100%;
+  visibility: hidden;
   animation: lurk 9s steps(1) calc(var(--i) * -2.3s) infinite paused;
 }
 [data-inview="true"] .lurker { animation-play-state: running; }
 @keyframes lurk {
-  0%, 100% { translate: -50% 78%; }
-  8% { translate: -50% 52%; }
-  12% { translate: -50% 26%; }
-  16%, 58% { translate: -50% 0; }
-  62% { translate: -50% 30%; }
-  66% { translate: -50% 60%; }
+  0%, 70%, 100% { translate: -50% 100%; visibility: hidden; }
+  8% { translate: -50% 52%; visibility: visible; }
+  12% { translate: -50% 26%; visibility: visible; }
+  16%, 58% { translate: -50% 0; visibility: visible; }
+  62% { translate: -50% 30%; visibility: visible; }
+  66% { translate: -50% 60%; visibility: visible; }
 }
 .dome img { position: relative; display: block; width: 100%; height: auto; }
-/* Sound leaving the dome: one ring, repeated. */
-.ring {
-  position: absolute;
-  left: 50%;
-  bottom: 30%;
-  width: 34%;
-  aspect-ratio: 1;
-  translate: -50% 50%;
-  border: 2px solid var(--salmon);
-  border-radius: 50%;
-  opacity: 0;
-  animation: ring 3.6s steps(18) calc(var(--i) * 0.9s) infinite;
-}
-@keyframes ring {
-  0% { opacity: 0.75; scale: 0.4; }
-  100% { opacity: 0; scale: 3.4; }
-}
 
 .timeline { list-style: none; margin: 2.4rem 0 0; padding: 0; display: grid; gap: 0; }
 .step {
@@ -962,8 +1082,9 @@
   background: #060817;
   rotate: -0.35deg;
 }
-/* Outlines are drawn on their own layer so they can boil like the type
-   without shaking the text and controls inside. */
+/* Outlines are drawn on their own layer, so the hand-drawn wobble never
+   touches the text and controls inside. Only the price steps keep moving;
+   the ticket's own frames stand still. */
 .builder::before, .passes::before, .step::after {
   content: "";
   position: absolute;
@@ -972,8 +1093,6 @@
   pointer-events: none;
   filter: url(#fest-boil-a);
 }
-[data-inview="true"] .builder::before,
-[data-inview="true"] .passes::before,
 [data-inview="true"] .step::after { animation: boilBig 0.42s steps(1) infinite; }
 .root[data-lite="true"] .builder::before,
 .root[data-lite="true"] .passes::before,
@@ -1030,6 +1149,10 @@
   border-bottom: 2px dashed rgba(244, 167, 143, 0.35);
 }
 .rowLabel { font-family: var(--font-heading), sans-serif; font-size: 1.75rem; line-height: 1; text-transform: uppercase; }
+/* An extra that is announced but not sold yet: dimmed, with a "soon" stamp. */
+/* Dimmed through colour, not opacity, so the stamp inside the label stays bright. */
+.row[data-soon] .rowLabel { color: color-mix(in srgb, var(--cream) 45%, transparent); }
+.row[data-soon] .rowNote { color: color-mix(in srgb, var(--lilac) 55%, transparent); }
 .rowNote { display: block; margin-top: 0.25rem; font-size: 0.88rem; color: var(--lilac); }
 /* A small stamp next to extras that can run out. */
 .limited {
@@ -1120,6 +1243,10 @@
 .total { display: flex; align-items: baseline; justify-content: space-between; margin-top: 1.4rem; }
 .totalSum { font-family: var(--font-heading), sans-serif; font-size: clamp(3rem, 12vw, 4.6rem); line-height: 1; color: var(--salmon); }
 .builderActions { margin-top: 1.4rem; display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
+/* On a phone the way on is one full-width button. */
+@media (max-width: 700px) {
+  .builderActions .tag { flex: 1 1 100%; justify-content: center; text-align: center; }
+}
 .timelineTitle { margin: clamp(3rem, 9vw, 5rem) 0 0; font-family: var(--font-heading), sans-serif; font-weight: 600; font-size: clamp(2.2rem, 8vw, 3.6rem); line-height: 0.9; text-transform: uppercase; color: var(--red); }
 .demoSteps { margin: 1.2rem 0 0; padding-left: 1.3rem; display: grid; gap: 0.6rem; }
 .notice { margin: 1rem 0 0; font-size: 0.92rem; color: var(--eye); }
@@ -1190,6 +1317,33 @@
   scroll-snap-align: center;
 }
 .reel img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Arrows for a mouse; a touch screen swipes and does not need them. */
+.reelWrap { position: relative; }
+.reelArrow { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .reelArrow {
+    position: absolute;
+    top: calc(50% + 0.6rem);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    translate: 0 -50%;
+    border: 2px solid var(--cream);
+    border-radius: 50%;
+    background: var(--red);
+    color: var(--cream);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: opacity 0.2s, background-color 0.15s, color 0.15s;
+  }
+  .reelArrow[data-side="prev"] { left: 0; }
+  .reelArrow[data-side="next"] { right: 0; }
+  .reelArrow:hover, .reelArrow:focus-visible { background: var(--cream); color: var(--hill-near); }
+  .reelArrow:disabled { opacity: 0; pointer-events: none; }
+}
 
 /* ---- pattern: two ring fields drifting across each other (moire) --------- */
 .pattern {
@@ -1291,19 +1445,6 @@
 }
 .foot a { color: inherit; }
 .foot { position: relative; }
-.footShout {
-  flex: 0 0 100%;
-  margin: clamp(2.5rem, 8vw, 6rem) 0 1.5rem;
-  text-align: center;
-  font-family: var(--font-heading), sans-serif;
-  font-weight: 600;
-  font-size: clamp(2.6rem, 12.4vw, 12rem);
-  line-height: 0.84;
-  text-transform: uppercase;
-  text-wrap: balance;
-  color: transparent;
-  -webkit-text-stroke: 2px var(--salmon);
-}
 .foot > * { position: relative; }
 .footLogo { width: 120px; color: var(--salmon); }
 .footLogo svg { display: block; width: 100%; height: auto; }
@@ -1413,6 +1554,8 @@
   .pattern span { transform: none; }
   .heroHill, .edge, .forestEdge { transform: translate3d(-50%, 0, 0); }
   .creature { translate: 0 0; }
-  .lurker { translate: -50% 0; }
+  .lurker { translate: -50% 0; visibility: visible; }
   .hero { height: 100svh; }
+  /* Nothing is pinned here, so the pictures must not climb over the hero. */
+  .aerial { margin-top: clamp(3rem, 12vw, 6rem); }
 }

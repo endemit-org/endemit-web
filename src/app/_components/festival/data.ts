@@ -47,15 +47,17 @@ export type FestivalData = {
 };
 
 /**
- * Ticket prices per release, in EUR. Weekend prices are confirmed. A single
- * evening is priced above half a weekend on purpose, so two evenings always
- * cost clearly more than the weekend. Day prices are a proposal.
+ * Ticket prices per release, in EUR. These are the client's proposal, not yet
+ * confirmed, and only show until the products are published in Prismic. Duo
+ * is 5 EUR less per person than solo, group 10 EUR less. One evening never
+ * costs less than half a weekend, so two evenings are never the cheaper way
+ * in; in the last release they cost exactly the same as the weekend.
  */
 const BATCHES = [
-  { key: "blind", from: "2026-11-22T23:00:00Z", until: "2027-01-31T22:59:00Z", single: 85, duo: 160, group: 300, day: 55 },
-  { key: "first", from: "2027-01-31T23:00:00Z", until: "2027-04-30T21:59:00Z", single: 95, duo: 180, group: 340, day: 60 },
-  { key: "second", from: "2027-04-30T22:00:00Z", until: "2027-07-31T21:59:00Z", single: 105, duo: 200, group: 380, day: 65 },
-  { key: "last", from: "2027-07-31T22:00:00Z", until: "2027-08-15T15:00:00Z", single: 115, duo: 220, group: 420, day: 70 },
+  { key: "blind", from: "2026-11-22T23:00:00Z", until: "2027-01-31T22:59:00Z", single: 85, duo: 160, group: 300, day: 60 },
+  { key: "first", from: "2027-01-31T23:00:00Z", until: "2027-04-30T21:59:00Z", single: 100, duo: 190, group: 360, day: 70 },
+  { key: "second", from: "2027-04-30T22:00:00Z", until: "2027-07-31T21:59:00Z", single: 120, duo: 230, group: 440, day: 70 },
+  { key: "last", from: "2027-07-31T22:00:00Z", until: "2027-08-15T15:00:00Z", single: 140, duo: 270, group: 520, day: 70 },
 ] as const;
 
 type Batch = (typeof BATCHES)[number];
@@ -105,17 +107,17 @@ const OFFER_SEEDS: OfferSeed[] = [
     // One ticket, one entry, on either evening: the holder decides on the day.
     key: "evening", kind: "day", uid: "endemit-festival-2027-evening-ticket", people: 1, fallbackPrice: batch => batch.day,
     label: { en: "One evening", sl: "En večer" },
-    note: { en: "Friday or Saturday, your pick on the day", sl: "Petek al sobota, zbereš na dan" },
+    note: { en: "Friday or Saturday, your pick on the day", sl: "Petek al sobota, zbereš ker dan" },
   },
   {
     key: "tent", kind: "tent", uid: "endemit-festival-2027-tent", fallbackPrice: () => 30,
     label: { en: "Tent rental", sl: "Najem šotora" },
-    note: { en: "Rented for the festival, set up and waiting at the camp", sl: "V najem za festival, postavlen in prpravlen v kampo" },
+    note: { en: "Rented for the festival, set up and waiting at the camp", sl: "Šotor te bo čako postavlen in prpravlen v kampo" },
   },
   {
     key: "bus", kind: "bus", uid: "endemit-festival-2027-bus-ljubljana", fallbackPrice: () => 15,
     label: { en: "Bus from Ljubljana", sl: "Bus iz Lublane" },
-    note: { en: "Ljubljana – Libeliče – Ljubljana, one return seat", sl: "Ljubljana – Libeliče – Ljubljana, en povratn sedež" },
+    note: { en: "Ljubljana – Libeliče – Ljubljana, one return seat", sl: "Ljubljana – Libeliče – Ljubljana, en povratn sedež (tja pa nazaj)" },
   },
   // Bonus tokens are a proposal: roughly 10, 12, 15 and 20 percent on top.
   ...([[20, 2], [50, 6], [100, 15], [200, 40]] as const).map(

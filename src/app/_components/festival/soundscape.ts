@@ -9,9 +9,11 @@ export class ForestSoundscape {
   private near = 0;
   private crickets: GainNode;
   private cricketVoices = [
-    { frequency: 4350, pan: -0.7, gap: 0.62, next: 0 },
-    { frequency: 4720, pan: 0.55, gap: 0.81, next: 0 },
-    { frequency: 4080, pan: 0.15, gap: 1.07, next: 0 },
+    // Seconds between one voice's chirps. Sparse on purpose: three voices
+    // chirping every second or less read as a wall of twittering.
+    { frequency: 4350, pan: -0.7, gap: 1.7, next: 0 },
+    { frequency: 4720, pan: 0.55, gap: 2.3, next: 0 },
+    { frequency: 4080, pan: 0.15, gap: 3.1, next: 0 },
   ];
   private spatial: PannerNode;
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -218,8 +220,8 @@ export class ForestSoundscape {
       while (voice.next < ctx.currentTime + 0.2) {
         this.chirp(voice.next, voice.frequency, voice.pan);
         voice.next += voice.gap * (0.92 + Math.random() * 0.16);
-        // Now and then a cricket goes quiet for a moment.
-        if (Math.random() < 0.07) voice.next += 1.5 + Math.random() * 3;
+        // Often a cricket goes quiet for a good while.
+        if (Math.random() < 0.25) voice.next += 3 + Math.random() * 6;
       }
     }
   }

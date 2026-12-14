@@ -6,7 +6,7 @@ import { useRouter } from "@/i18n/navigation";
 import { formatPrice } from "@/lib/util/formatting";
 import type { FestivalLocale } from "./copy";
 import type { FestivalOffer } from "./data";
-import { bookingLines, cheapestTickets, EMPTY_BOOKING, linesTotal, MAX_PEOPLE, PASSES, readBooking, writeBooking, type Booking } from "./booking";
+import { bookingLines, EMPTY_BOOKING, EXTRAS_ON_SALE, linesTotal, MAX_PEOPLE, PASSES, readBooking, writeBooking, type Booking } from "./booking";
 import styles from "./festival.module.css";
 
 const text = {
@@ -14,21 +14,13 @@ const text = {
     pass: "Which ticket?",
     passes: { weekend: "Whole weekend", evening: "One evening" },
     passDates: { weekend: "13–15 Aug", evening: "Friday or Saturday" },
-    dayNote: "One entry, Friday or Saturday, you decide on the day. The bus runs for the whole weekend only.",
-    upsell: "The whole weekend is only",
-    upsellMore: "more per person.",
+    soon: "Soon",
     people: "How many are coming?",
-    peopleNote: "Every holder's name is added at checkout",
     perPerson: "per person",
-    save: (people: number) => (people > 0 ? "You save" : ""),
     tent: "Tent rental",
     limited: "Limited",
     bus: "Bus seats",
     topup: "Wallet top up",
-    topupNote: "Food and drinks are paid with the Wallet only",
-    bonusNote: "Top up now and get more tokens.",
-    bonusPay: "You pay",
-    bonusGet: "you get",
     none: "Later",
     total: "Total",
     checkout: "Continue to payment",
@@ -42,22 +34,14 @@ const text = {
     pass: "Kero karto?",
     passes: { weekend: "Cel vikend", evening: "En večer" },
     passDates: { weekend: "13.–15. avg.", evening: "petek al sobota" },
-    dayNote: "En vstop, petek al sobota, zbereš na dan. Bus vozi sam za cel vikend.",
-    upsell: "Cel vikend je sam",
-    upsellMore: "več na glavo.",
-    people: "Kok vas pride?",
-    peopleNote: "Imena imetnikov vpišeš pr plačilo",
+    soon: "Kmalo",
+    people: "Kejk vas pride?",
     perPerson: "na glavo",
     // Slovene dual for two, plural from three.
-    save: (people: number) => (people === 2 ? "Pršparata" : people > 2 ? "Pršparate" : "Pršparaš"),
     tent: "Najem šotora",
     limited: "Omejeno",
     bus: "Sedeži na buso",
     topup: "Polnitev denarnce",
-    topupNote: "Hrana pa pijača se plača sam z Denarnco",
-    bonusNote: "Nafilaj zdej pa dobiš več žetonov.",
-    bonusPay: "Plačaš",
-    bonusGet: "dobiš",
     none: "Poznej",
     total: "Skop",
     checkout: "Naprej na plačilo",
@@ -160,17 +144,10 @@ export default function TicketBuilder({
   const isDay = booking.pass !== "weekend";
   // Evenings are offered only when their product can be sold.
   const passes = PASSES.filter(pass => pass === "weekend" || offers.some(offer => offer.key === pass && (offer.sellable || !salesOpen)));
-  // What the same group would pay per person for the whole weekend.
-  const weekendOffers = offers.filter(offer => offer.kind === "ticket");
-  const weekendTotal = [...cheapestTickets(weekendOffers, booking.people)].reduce((sum, [key, quantity]) => sum + (weekendOffers.find(offer => offer.key === key)?.price ?? 0) * quantity, 0);
   const ticketTotal = linesTotal(ticketLines);
-  const single = offers.find(offer => offer.key === "single");
-  const saving = single && !isDay ? single.price * booking.people - ticketTotal : 0;
-  const upsell = isDay ? (weekendTotal - ticketTotal) / booking.people : 0;
   const tent = offers.find(offer => offer.key === "tent");
   const bus = offers.find(offer => offer.key === "bus");
   const topups = offers.filter(offer => offer.kind === "topup" && (offer.sellable || !salesOpen));
-  const chosenTopup = topups.find(offer => offer.key === booking.topup);
   const extraAvailable = (offer?: FestivalOffer) => Boolean(offer && (offer.sellable || !salesOpen));
 
   return (
@@ -192,7 +169,6 @@ export default function TicketBuilder({
       <div className={styles.row} style={{ alignItems: "flex-start" }}>
         <div>
           <span className={styles.rowLabel}>{t.people}</span>
-          <span className={styles.rowNote}>{t.peopleNote}</span>
           <div className={styles.people} aria-hidden>
             {Array.from({ length: booking.people }, (_, i) => (
               <img key={i} src={`/images/festival/2027/creature-${(i % 6) + 1}.webp`} width={200} height={266} alt="" />
@@ -207,61 +183,43 @@ export default function TicketBuilder({
             ))}
             {" · "}
             {formatPrice(ticketTotal / booking.people)} {t.perPerson}
-            {saving > 0 ? (
-              <>
-                {" · "}
-                <b>
-                  {t.save(booking.people)} {formatPrice(saving)}
-                </b>
-              </>
-            ) : null}
           </p>
-          {isDay ? (
-            <p className={styles.rowNote}>
-              {t.dayNote}
-              {upsell > 0 ? (
-                <>
-                  {" "}
-                  <button type="button" className={styles.linkButton} onClick={() => update({ pass: "weekend" })}>
-                    {t.upsell} {formatPrice(upsell)} {t.upsellMore}
-                  </button>
-                </>
-              ) : null}
-            </p>
-          ) : null}
         </div>
         <Stepper value={booking.people} min={1} max={MAX_PEOPLE} onChange={people => update({ people })} label={t.people} less={t.less} more={t.more} />
       </div>
 
-      {extraAvailable(tent) && tent ? (
-        <div className={styles.row}>
+      {/* A tent is rented for the weekend; one evening does not come with one. */}
+      {extraAvailable(tent) && tent && !isDay ? (
+        <div className={styles.row} data-soon={!EXTRAS_ON_SALE || undefined}>
           <div>
             <span className={styles.rowLabel}>
-              {t.tent} · {formatPrice(tent.price)}
-              <em className={styles.limited}>{t.limited}</em>
+              {t.tent}
+              {EXTRAS_ON_SALE ? ` · ${formatPrice(tent.price)}` : null}
+              <em className={styles.limited}>{EXTRAS_ON_SALE ? t.limited : t.soon}</em>
             </span>
             <span className={styles.rowNote}>{tent.note}</span>
             <Units count={booking.tents} tone="tent">
               <TentIcon />
             </Units>
           </div>
-          <Stepper value={booking.tents} min={0} max={booking.people} onChange={tents => update({ tents })} label={t.tent} less={t.less} more={t.more} />
+          {EXTRAS_ON_SALE ? <Stepper value={booking.tents} min={0} max={booking.people} onChange={tents => update({ tents })} label={t.tent} less={t.less} more={t.more} /> : null}
         </div>
       ) : null}
 
       {extraAvailable(bus) && bus && !isDay ? (
-        <div className={styles.row}>
+        <div className={styles.row} data-soon={!EXTRAS_ON_SALE || undefined}>
           <div>
             <span className={styles.rowLabel}>
-              {t.bus} · {formatPrice(bus.price)}
-              <em className={styles.limited}>{t.limited}</em>
+              {t.bus}
+              {EXTRAS_ON_SALE ? ` · ${formatPrice(bus.price)}` : null}
+              <em className={styles.limited}>{EXTRAS_ON_SALE ? t.limited : t.soon}</em>
             </span>
             <span className={styles.rowNote}>{bus.note}</span>
             <Units count={booking.bus} tone="seat">
               <SeatIcon />
             </Units>
           </div>
-          <Stepper value={booking.bus} min={0} max={booking.people} onChange={value => update({ bus: value })} label={t.bus} less={t.less} more={t.more} />
+          {EXTRAS_ON_SALE ? <Stepper value={booking.bus} min={0} max={booking.people} onChange={value => update({ bus: value })} label={t.bus} less={t.less} more={t.more} /> : null}
         </div>
       ) : null}
 
@@ -269,13 +227,6 @@ export default function TicketBuilder({
         <div className={styles.row} style={{ flexWrap: "wrap" }}>
           <div>
             <span className={styles.rowLabel}>{t.topup}</span>
-            <span className={styles.rowNote}>
-              {chosenTopup && chosenTopup.bonus > 0
-                ? `${t.bonusPay} ${formatPrice(chosenTopup.price)}, ${t.bonusGet} ${chosenTopup.price + chosenTopup.bonus} ǝŧ.`
-                : topups.some(offer => offer.bonus > 0)
-                  ? t.bonusNote
-                  : t.topupNote}
-            </span>
           </div>
           <div className={styles.chips}>
             <button type="button" className={styles.chip} aria-pressed={booking.topup === null} onClick={() => update({ topup: null })}>

@@ -20,7 +20,7 @@ import { formatPrice } from "@/lib/util/formatting";
 import type { FestivalLocale } from "./copy";
 import type { FestivalOffer } from "./data";
 import BoilDefs from "./BoilDefs";
-import { BOOKING_STORAGE_KEY, bookingLines, linesTotal, MAX_PEOPLE, normalizeBooking, readBooking, writeBooking, type Booking, type BookingLine } from "./booking";
+import { BOOKING_STORAGE_KEY, bookingLines, EXTRAS_ON_SALE, linesTotal, MAX_PEOPLE, normalizeBooking, readBooking, writeBooking, type Booking, type BookingLine } from "./booking";
 import { Stepper } from "./TicketBuilder";
 import FestivalAccount from "./FestivalAccount";
 import styles from "./festival.module.css";
@@ -284,8 +284,8 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
 
   const ticketLines = lines.filter(line => line.offer.kind === "ticket" || line.offer.kind === "day");
   const isDay = booking.pass !== "weekend";
-  const tent = offers.find(offer => offer.key === "tent" && offer.sellable);
-  const bus = offers.find(offer => offer.key === "bus" && offer.sellable);
+  const tent = EXTRAS_ON_SALE ? offers.find(offer => offer.key === "tent" && offer.sellable) : undefined;
+  const bus = EXTRAS_ON_SALE ? offers.find(offer => offer.key === "bus" && offer.sellable) : undefined;
   const topups = offers.filter(offer => offer.kind === "topup" && offer.sellable);
 
   // Per-line notes, as in the shop cart: order limits and closing sales.
@@ -537,7 +537,7 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
                 </div>
                 <Stepper value={booking.people} min={1} max={MAX_PEOPLE} onChange={people => onBooking({ people })} label={t.people} less={t.less} more={t.more} />
               </div>
-              {tent ? (
+              {tent && !isDay ? (
                 <div className={styles.cartRow}>
                   <div>
                     <b>{t.tent}</b> · {formatPrice(tent.price * booking.tents)}

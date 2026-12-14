@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./festival.module.css";
 
 /**
@@ -125,6 +125,70 @@ function useDialog() {
   return { ref, open, show, close, onClose: () => setOpen(false) };
 }
 
+/**
+ * A sideways strip of pictures. Touch screens swipe it; with a mouse nothing
+ * says it moves, so arrows step it there. An arrow fades at its end of the strip.
+ */
+export function Reel({ children, prevLabel, nextLabel }: { children: ReactNode; prevLabel: string; nextLabel: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+
+  useEffect(() => {
+    const strip = ref.current;
+    if (!strip) return;
+    const measure = () => setEdge({ start: strip.scrollLeft < 8, end: strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8 });
+    measure();
+    strip.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      strip.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  const step = (direction: 1 | -1) => {
+    const strip = ref.current;
+    if (!strip) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    strip.scrollBy({ left: direction * strip.clientWidth * 0.7, behavior: smooth ? "smooth" : "auto" });
+  };
+
+  return (
+    <div className={styles.reelWrap}>
+      <div ref={ref} className={styles.reel}>
+        {children}
+      </div>
+      <button type="button" className={styles.reelArrow} data-side="prev" onClick={() => step(-1)} disabled={edge.start} aria-label={prevLabel}>
+        ←
+      </button>
+      <button type="button" className={styles.reelArrow} data-side="next" onClick={() => step(1)} disabled={edge.end} aria-label={nextLabel}>
+        →
+      </button>
+    </div>
+  );
+}
+
+/** A silent clip in the collage. A tap opens it large, still silent and looping, with controls. */
+export function ClipPlayer({ src, poster, openLabel, closeLabel }: { src: string; poster: string; openLabel: string; closeLabel: string }) {
+  const dialog = useDialog();
+  return (
+    <>
+      <button type="button" onClick={dialog.show} aria-label={openLabel}>
+        <LoopVideo src={src} poster={poster} label="" />
+      </button>
+      <dialog ref={dialog.ref} className={styles.dialog} onClose={dialog.onClose}>
+        <button type="button" className={`${styles.tag} ${styles.dialogClose}`} onClick={dialog.close}>
+          {closeLabel}
+        </button>
+        {/* A tap beside the clip closes it, as with the photographs. */}
+        <div className={styles.dialogBody} onClick={event => event.target === event.currentTarget && dialog.close()}>
+          {dialog.open && <video src={src} poster={poster} controls autoPlay muted loop playsInline />}
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 export function FilmPlayer({
   src,
   poster,
@@ -147,6 +211,9 @@ export function FilmPlayer({
           <svg viewBox="0 0 24 24" fill="currentColor">
             <path d="M5 3.5v17l15-8.5z" />
           </svg>
+        </span>
+        <span className={styles.filmCta} aria-hidden>
+          {playLabel}
         </span>
       </button>
       <dialog ref={dialog.ref} className={styles.dialog} onClose={dialog.onClose}>

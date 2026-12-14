@@ -11,9 +11,9 @@ import { Link } from "@/i18n/navigation";
 import { formatPrice } from "@/lib/util/formatting";
 import { festivalCopy, type FestivalLocale } from "./copy";
 import type { FestivalData, TimelineStep } from "./data";
-import { FilmPlayer, LoopVideo, MapViewer, SceneMotion, SectionNav, ShyCreatures, SoundToggle } from "./motion";
+import { ClipPlayer, FilmPlayer, LoopVideo, MapViewer, Reel, SceneMotion, SectionNav, ShyCreatures, SoundToggle } from "./motion";
 import Gallery from "./Gallery";
-import { findPhoto, GALLERY, PLACE } from "./photos";
+import { AERIAL, findPhoto, GALLERY, PLACE } from "./photos";
 import TicketBuilder from "./TicketBuilder";
 import styles from "./festival.module.css";
 
@@ -139,7 +139,7 @@ const NIGHT: Shot[] = [
   { photo: "green-dome", span: 6, wide: 5, tilt: -1 },
 ];
 
-function ShotFigure({ shot, tone }: { shot: Shot; tone: "day" | "night" }) {
+function ShotFigure({ shot, tone, labels }: { shot: Shot; tone: "day" | "night"; labels: { open: string; close: string } }) {
   const item = "photo" in shot ? findPhoto(shot.photo) : null;
   const vars = css({
     "--span": shot.span,
@@ -164,7 +164,12 @@ function ShotFigure({ shot, tone }: { shot: Shot; tone: "day" | "night" }) {
           />
         </button>
       ) : (
-        <LoopVideo src={`${ART}/motion/loop-${(shot as { loop: string }).loop}.mp4`} poster={`${ART}/motion/loop-${(shot as { loop: string }).loop}.webp`} label="" />
+        <ClipPlayer
+          src={`${ART}/motion/loop-${(shot as { loop: string }).loop}.mp4`}
+          poster={`${ART}/motion/loop-${(shot as { loop: string }).loop}.webp`}
+          openLabel={labels.open}
+          closeLabel={labels.close}
+        />
       )}
     </figure>
   );
@@ -180,8 +185,6 @@ function Pattern() {
   );
 }
 
-// Word lengths of fourteen names nobody knows yet.
-const MYSTERY = [[7, 5], [9], [4, 8], [6, 6], [11], [5, 3, 6], [8], [6, 9], [10], [4, 4], [7, 7], [12], [5, 8], [9, 4]];
 
 /** The three painted tents (sotori.png), height over width. */
 const TENT_RATIOS = [0.7117, 0.6679, 0.5322];
@@ -199,26 +202,40 @@ function Imp({ n, x, size = 3, lift = 0 }: { n: number; x: string; size?: number
   return <img className={styles.imp} data-shy="duck" style={css({ "--x": x, "--s": size, "--lift": lift, "--i": n })} src={`${ART}/sprite-${n}-160.webp`} srcSet={`${ART}/sprite-${n}-80.webp 80w, ${ART}/sprite-${n}-160.webp 160w`} sizes="60px" width={160} height={224} alt="" loading="lazy" decoding="async" />;
 }
 
-function MysteryLineup({ title, soon, note }: { title: string; soon: string; note: string }) {
+/** The line up before any name is out: a heading and a promise, nothing that moves. */
+/** Earlier editions whose event page still carries the full line up. */
+const PAST_LINEUPS = [
+  { year: 2026, uid: "endemit-festival-2026" },
+  { year: 2025, uid: "endemit-festival-2025" },
+  { year: 2024, uid: "x" },
+];
+
+function LineupSoon({ title, soon, claim, note, past, pastHint }: { title: string; soon: string; claim: string; note: string; past: string; pastHint: string }) {
   return (
     <div className={styles.lineup} id="lineup">
       <div className={styles.lineupHead}>
         <h3 className={styles.boilSmall}>{title}</h3>
-        <span className={`${styles.tag} ${styles.jitter}`}>{soon}</span>
+        <span className={styles.tag}>{soon}</span>
       </div>
-      <ol aria-label={`${title}: ${soon}`}>
-        {MYSTERY.map((words, i) => (
-          <li key={i} style={css({ "--i": i })}>
-            <span>{String(i + 1).padStart(2, "0")}</span>
-            <span aria-hidden>
-              {words.map((length, j) => (
-                <i key={j} style={css({ "--w": length })} />
-              ))}
-            </span>
-          </li>
-        ))}
-      </ol>
+      {/* The missing names are the point, said plainly. */}
+      <p className={styles.lineupClaim}>{claim}</p>
       <p className={styles.dim}>{note}</p>
+      {/* This year is blind; the last editions show the kind of names to expect. */}
+      <div className={styles.lineupPast}>
+        <p className={styles.lineupPastLabel}>{past}</p>
+        <ul>
+          {PAST_LINEUPS.map(({ year, uid }) => (
+            <li key={uid}>
+              <Link href={`/events/${uid}#lineup`} target="_blank" rel="noopener" aria-label={`${pastHint} ${year}`}>
+                <b>{year}</b>
+                <span>
+                  {pastHint} <i aria-hidden>↗</i>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -236,12 +253,12 @@ function Scene({ className, children, id }: { className: string; children: React
   );
 }
 
+/* Top, left, delay and cycle in seconds. Long cycles of unequal length: one
+   meteor every seven seconds or so, never in a steady rhythm. */
 const METEORS = [
-  ["12%", "58%", 0, 6.5],
-  ["30%", "88%", 1.9, 7.5],
-  ["52%", "70%", 3.4, 6],
-  ["8%", "34%", 4.6, 8],
-  ["66%", "96%", 5.8, 7],
+  ["12%", "58%", 2, 17],
+  ["30%", "88%", 9, 23],
+  ["52%", "70%", 14, 29],
 ] as const;
 
 type Legal = { text: string; links: { href: string; label: string }[] } | null;
@@ -252,17 +269,6 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
   const dateFormat = new Intl.DateTimeFormat(locale === "sl" ? "sl-SI" : "en-GB", { day: "numeric", month: "short" });
   // The batch on sale, or the next one to open: later batches fade with distance from it.
   const current = Math.max(0, data.timeline.findIndex(step => stepState(step, now) !== "done"));
-  const marquee = (
-    <span>
-      {t.marquee.map((phrase, i) => (
-        <span key={i} style={{ display: "contents" }}>
-          {phrase}
-          <img src={`${ART}/creature-${(i % 6) + 1}.webp`} width={200} height={266} alt="" loading="lazy" />
-        </span>
-      ))}
-    </span>
-  );
-
   return (
     <main id={ROOT_ID} className={styles.root} lang={locale}>
       <SceneMotion rootId={ROOT_ID} />
@@ -322,6 +328,38 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
 
       {/* ---- about, on the far hill ---- */}
       <Scene className={styles.about} id="about">
+        {/* The place itself comes first: the river, the meadow and the woods
+            from the air, as still photographs. Each opens in the gallery. */}
+        <div className={`${styles.inner} ${styles.aerial}`}>
+          {AERIAL.map((item, i) => (
+            <figure key={item.slug} className={styles.shot}>
+              {/* The Drava as five drawn lines, running behind the wide picture at
+                  the height of the river in it: in from the left on scroll, out
+                  to the right. */}
+              {i === 0 ? (
+                <svg className={styles.river} viewBox="0 0 1000 170" aria-hidden data-scene>
+                  <path pathLength={1} d="M-20,94 C90,14 190,151 330,86 S560,11 690,90 S880,155 1020,61" />
+                  <path pathLength={1} d="M-20,119 C100,47 200,166 340,112 S570,43 700,115 S890,169 1020,90" />
+                  <path pathLength={1} d="M-20,68 C80,-4 180,126 320,61 S550,-11 680,65 S870,133 1020,36" />
+                  <path pathLength={1} d="M-20,146 C95,74 205,192 345,138 S575,70 705,142 S895,194 1020,116" />
+                  <path pathLength={1} d="M-20,42 C75,-30 175,100 315,35 S545,-37 675,39 S865,107 1020,10" />
+                </svg>
+              ) : null}
+              <button type="button" data-gallery={item.slug}>
+                <img
+                  src={`${ART}/photo-${item.slug}-640.webp`}
+                  srcSet={`${ART}/photo-${item.slug}-640.webp 640w, ${ART}/photo-${item.slug}.webp ${item.w}w`}
+                  sizes={i === 0 ? "(max-width: 1100px) 92vw, 1088px" : "(max-width: 760px) 45vw, 260px"}
+                  width={item.w}
+                  height={item.h}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              </button>
+            </figure>
+          ))}
+        </div>
         <div className={`${styles.inner} ${styles.aboutGrid}`}>
           <div>
             <Echo>{t.aboutTitle}</Echo>
@@ -333,8 +371,8 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
               </p>
             ))}
             <p className={`${styles.motto} ${styles.boilSmall}`}>
-              {/* The last line is the title above; it returns once more in the footer. */}
-              {t.motto.slice(0, -1).map(line => (
+              {/* The last line returns once more in the footer. */}
+              {t.motto.map(line => (
                 <span key={line}>{line}</span>
               ))}
             </p>
@@ -342,19 +380,22 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
         </div>
       </Scene>
 
-      <div className={styles.marquee} aria-hidden>
-        <div className={styles.marqueeTrack}>
-          {marquee}
-          {marquee}
-        </div>
-      </div>
+      {/* A still band: the same phrases once, no ticker. */}
+      <p className={styles.marquee} aria-hidden>
+        {t.marquee.map(phrase => (
+          <span key={phrase}>{phrase}</span>
+        ))}
+      </p>
 
       {/* ---- film, on the middle hill ---- */}
       <Scene className={styles.film} id="impressions">
-        <div className={`${styles.inner} ${styles.filmGrid}`}>
-          <div>
-            <Echo>{t.filmTitle}</Echo>
-          </div>
+        {/* No heading: the film is the section. Two silent clips flank it on wide screens. */}
+        <div className={`${styles.inner} ${styles.filmStage}`}>
+          {(["smoke", "hands"] as const).map(clip => (
+            <div key={clip} className={styles.filmSide} aria-hidden>
+              <LoopVideo src={`${ART}/motion/loop-${clip}.mp4`} poster={`${ART}/motion/loop-${clip}.webp`} label="" />
+            </div>
+          ))}
           <FilmPlayer
             src={`${ART}/motion/film.mp4`}
             poster={`${ART}/motion/film.webp`}
@@ -369,11 +410,10 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
       <Scene className={styles.vibe}>
         <Layer name="hill-near" widths={[1600, 900]} ratio={0.5843} sizes="max(100vw, 900px)" className={styles.edge} style={css({ "--depth": 22 })} />
         <div className={styles.inner}>
-          {data.showLineup ? null : <MysteryLineup title={t.lineupTitle} soon={t.lineupSoon} note={t.lineup} />}
-          <Echo>{t.vibeTitle}</Echo>
+          {data.showLineup ? null : <LineupSoon title={t.lineupTitle} soon={t.lineupSoon} claim={t.lineupClaim} note={t.lineup} past={t.lineupPast} pastHint={t.lineupPastHint} />}
           <div className={styles.collage}>
             {DAY.map((shot, i) => (
-              <ShotFigure key={i} shot={shot} tone="day" />
+              <ShotFigure key={i} shot={shot} tone="day" labels={{ open: t.clipOpen, close: t.clipClose }} />
             ))}
             <div className={styles.trip}>
               <picture>
@@ -393,9 +433,7 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
                 <Tent n={3} x="79%" size={16} lift={2} lit />
                 <Tent n={1} x="95%" size={10} lift={30} flip />
                 <Imp n={2} x="19%" size={3.4} lift={26} />
-                <Imp n={5} x="35%" lift={30} />
                 <Imp n={1} x="54%" size={2.6} lift={34} />
-                <Imp n={4} x="70%" lift={28} />
                 <Imp n={6} x="88%" size={3.2} lift={30} />
               </div>
               <div className={styles.tripWords}>
@@ -414,11 +452,11 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
               </div>
             </div>
             {NIGHT.map((shot, i) => (
-              <ShotFigure key={i} shot={shot} tone="night" />
+              <ShotFigure key={i} shot={shot} tone="night" labels={{ open: t.clipOpen, close: t.clipClose }} />
             ))}
           </div>
           <p className={styles.collageMore}>
-            <button type="button" className={`${styles.tag} ${styles.jitter}`} data-gallery="">
+            <button type="button" className={styles.tag} data-gallery="">
               {t.galleryAll} →
             </button>
           </p>
@@ -433,17 +471,12 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
         <div className={styles.forestEdge} aria-hidden>
           <Layer name="forest" widths={[1600, 900]} ratio={0.5458} sizes="max(100vw, 900px)" className={styles.forestImage} />
           <div className={styles.dome} data-dome>
-            {[0, 1, 2, 3].map(i => (
-              <span key={i} className={styles.ring} style={css({ "--i": i })} />
-            ))}
             <Layer name="dome" widths={[720, 420]} ratio={0.3293} sizes="(max-width: 900px) 190px, 21vw" />
           </div>
           {(
             [
               [1, "5.8%", "48.9%"],
-              [3, "22.2%", "19.6%"],
               [6, "37.2%", "48.1%"],
-              [4, "51.3%", "38.1%"],
               [2, "93.3%", "41.5%"],
             ] as const
           ).map(([n, x, y], i) => (
@@ -527,13 +560,13 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
               </div>
             ))}
           </div>
-          <div className={styles.reel}>
+          <Reel prevLabel={t.reelPrev} nextLabel={t.reelNext}>
             {PLACE.map((item, i) => (
               <button key={item.slug} type="button" className={styles.jitter} data-gallery={item.slug} style={css({ "--tilt": `${[-1.4, 1.1, -0.7, 1.6, -1.2][i % 5]}deg`, "--ratio": `${item.w} / ${item.h}` })}>
                 <img src={`${ART}/photo-${item.slug}-640.webp`} width={item.w} height={item.h} alt="" loading="lazy" decoding="async" />
               </button>
             ))}
-          </div>
+          </Reel>
           <p style={{ marginTop: "2rem" }}>
             <Link className={`${styles.tag} ${styles.jitter}`} href="/festival/info">
               {t.infoMore} →
@@ -548,17 +581,16 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
           <div className={styles.tree} style={css({ "--w": "min(40vw, 330px)", "--x": "20%", "--depth": 22 })}>
             <Layer name="tree-a" widths={[760, 440]} ratio={0.9481} sizes="(max-width: 860px) 40vw, 330px" />
           </div>
-          <Tent n={2} x="58%" size={13} lit />
+          <Tent n={2} x="58%" size={13} />
           <div className={styles.tree} style={css({ "--w": "min(34vw, 270px)", "--r": "-3%", "--depth": 30 })}>
             <Layer name="tree-c" widths={[520, 320]} ratio={1.3022} sizes="(max-width: 860px) 34vw, 270px" />
-            <Creature n={5} style={{ "--w": "22%", "--x": "8%", "--b": "52%", "--i": 4 }} />
           </div>
         </div>
       </Scene>
 
       {/* ---- newsletter ---- */}
       <Scene className={styles.outro} id="newsletter">
-        <CreatureRow spots={[[5, "14%", 50], [2, "46%", 44], [3, "74%", 40]]} />
+        <CreatureRow spots={[[5, "14%", 50], [3, "74%", 40]]} />
         <div className={styles.inner}>
           <Echo>{t.newsletterTitle}</Echo>
           <div className={styles.newsletter}>
@@ -568,9 +600,6 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
       </Scene>
 
       <footer className={styles.foot} data-scene>
-        <p className={`${styles.footShout} ${styles.boil}`} aria-hidden>
-          {t.motto[t.motto.length - 1]}
-        </p>
         <Link href="/" className={`${styles.footLogo} ${styles.boilSmall}`} aria-label="Endemit">
           <EndemitLogo />
         </Link>
