@@ -19,6 +19,8 @@ export type FestivalOffer = {
   note: string;
   /** EUR. From Prismic when the product is published, otherwise the fallback. */
   price: number;
+  /** EUR. The product's regular price while `price` is a discounted one; otherwise null. */
+  compareAtPrice: number | null;
   /** Extra Wallet tokens credited on top of a top up (the product's top-up reward). */
   bonus: number;
   /** Tickets issued by one unit (1 single, 2 duo, 4 group). */
@@ -188,6 +190,7 @@ export async function loadFestival(locale: FestivalLocale): Promise<FestivalData
       label: seed.label[locale],
       note: seed.note[locale],
       price: product?.price ?? seed.fallbackPrice(batch),
+      compareAtPrice: product?.compareAtPrice ?? null,
       bonus: product?.walletTopupReward ?? 0,
       people: seed.people ?? 0,
       product,

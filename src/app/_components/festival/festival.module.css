@@ -189,12 +189,14 @@
 }
 .stars {
   object-position: 50% 0;
+  /* Held back, so the sky reads as night and not as glitter. */
+  opacity: 0.55;
   transform: translate3d(0, calc(var(--h) * -20%), 0) scale(calc(1 + var(--h) * 0.55)) rotate(calc(var(--h) * -7deg));
 }
 /* The same stars again, mirrored and fainter, for depth. The sky holds still. */
 .starsB {
   transform: translate3d(0, calc(var(--h) * -32%), 0) scale(calc(-1.25 - var(--h) * 0.8), calc(1.25 + var(--h) * 0.8)) rotate(calc(var(--h) * 11deg));
-  opacity: 0.55;
+  opacity: 0.25;
 }
 .meteors { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .meteor {
@@ -803,7 +805,7 @@
 .forestEdge {
   position: absolute;
   left: 50%;
-  bottom: calc(100% - 2px);
+  bottom: calc(100% - clamp(34px, 5vw, 70px));
   width: max(100%, 900px);
   transform: translate3d(-50%, calc((var(--p, 0) + 1) * 12px), 0);
   transform-origin: 50% 100%;
@@ -816,6 +818,18 @@
   .forestEdge { transform: translate3d(-66%, calc((var(--p, 0) + 1) * 12px), 0); }
 }
 .forestImage { position: relative; display: block; width: 100%; height: auto; }
+/* The forest hangs a little into the section below and ends there in a wave
+   cut out of the painting itself, so it does not stop on a ruled line. The
+   mask is a solid block with a wavy strip under it. */
+.forestImage, .forestFront {
+  --foot: clamp(34px, 5vw, 70px);
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--foot) + 1px) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 60' preserveAspectRatio='none'%3E%3Cpath d='M0,0H1000V22C900,52 800,58 680,34S470,4 350,30S120,60 0,26Z'/%3E%3C/svg%3E") bottom / 100% var(--foot) no-repeat;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--foot) + 1px) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 60' preserveAspectRatio='none'%3E%3Cpath d='M0,0H1000V22C900,52 800,58 680,34S470,4 350,30S120,60 0,26Z'/%3E%3C/svg%3E") bottom / 100% var(--foot) no-repeat;
+}
 /* Coordinates below are percentages of the forest layer. */
 .dome {
   position: absolute;
@@ -1489,6 +1503,7 @@
 .check input { width: 24px; height: 24px; margin: 0.1rem 0 0; accent-color: var(--red); flex: none; }
 .check a { color: var(--salmon); }
 .summary { list-style: none; margin: 0; padding: 0; }
+.was { margin-right: 0.6em; color: var(--lilac); opacity: 0.7; }
 .summary li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-bottom: 2px dashed rgba(244, 167, 143, 0.35); }
 .fieldNote { margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--lilac); }
 .field input[readonly] { border-style: dashed; color: var(--lilac); }

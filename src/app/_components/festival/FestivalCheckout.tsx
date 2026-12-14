@@ -423,7 +423,11 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
           <span>
             {line.quantity}× {line.offer.product?.name ?? line.offer.label}
           </span>
-          <span>{formatPrice(line.offer.price * line.quantity)}</span>
+          <span>
+            {/* A discounted product shows its regular price struck through, as in the shop's checkout. */}
+            {line.offer.compareAtPrice != null ? <s className={styles.was}>{formatPrice(line.offer.compareAtPrice * line.quantity)}</s> : null}
+            {formatPrice(line.offer.price * line.quantity)}
+          </span>
         </li>
       ))}
       {donation ? (
@@ -530,7 +534,12 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
             <div className={styles.cart}>
               <div className={styles.cartRow}>
                 <div>
-                  <b>{t.tickets}</b> · {formatPrice(linesTotal(ticketLines))}
+                  <b>{t.tickets}</b> ·{" "}
+                  {/* Regular price struck through while any ticket in the mix is discounted. */}
+                  {ticketLines.some(line => line.offer.compareAtPrice != null) ? (
+                    <s className={styles.was}>{formatPrice(ticketLines.reduce((sum, line) => sum + (line.offer.compareAtPrice ?? line.offer.price) * line.quantity, 0))}</s>
+                  ) : null}
+                  {formatPrice(linesTotal(ticketLines))}
                   <small>
                     {ticketLines.map((line, i) => `${i > 0 ? " + " : ""}${line.quantity}× ${line.offer.label}`).join("")}
                   </small>
