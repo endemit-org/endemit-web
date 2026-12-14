@@ -10,7 +10,7 @@ const FILTERS = [
 ] as const;
 
 /** The displacement filters behind the hand-drawn "boil" of festival type. */
-export default function BoilDefs({ warp = false }: { warp?: boolean }) {
+export default function BoilDefs() {
   return (
     <svg className={styles.defs} aria-hidden focusable="false">
       <defs>
@@ -20,12 +20,6 @@ export default function BoilDefs({ warp = false }: { warp?: boolean }) {
             <feDisplacementMap in="SourceGraphic" in2="noise" scale={scale} xChannelSelector="R" yChannelSelector="G" />
           </filter>
         ))}
-        {warp ? (
-          <filter id="fest-warp" x="-12%" y="-12%" width="124%" height="124%">
-            <feTurbulence type="turbulence" baseFrequency="0.006 0.013" numOctaves={2} seed={7} result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale={0} xChannelSelector="R" yChannelSelector="B" />
-          </filter>
-        ) : null}
       </defs>
     </svg>
   );

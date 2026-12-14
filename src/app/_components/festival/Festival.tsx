@@ -206,7 +206,7 @@ function MysteryLineup({ title, soon, note }: { title: string; soon: string; not
         <h3 className={styles.boilSmall}>{title}</h3>
         <span className={`${styles.tag} ${styles.jitter}`}>{soon}</span>
       </div>
-      <ol className={styles.boilSmall} aria-label={`${title}: ${soon}`}>
+      <ol aria-label={`${title}: ${soon}`}>
         {MYSTERY.map((words, i) => (
           <li key={i} style={css({ "--i": i })}>
             <span>{String(i + 1).padStart(2, "0")}</span>
@@ -268,7 +268,7 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
       <SceneMotion rootId={ROOT_ID} />
       <ShyCreatures rootId={ROOT_ID} />
       <SectionNav label={t.navLabel} items={t.nav} />
-      <BoilDefs warp />
+      <BoilDefs />
 
       {/* ---- sky ---- */}
       <header className={styles.hero} data-scene>

@@ -37,8 +37,11 @@
 
 /* ---- hand-drawn motion --------------------------------------------------
    Headings "boil": three displacement filters swapped in hard steps, the way
-   a traced animation cel jitters between frames. Runs only while the block is
-   on screen and never in lite mode. */
+   a traced animation cel jitters between frames. Every boiled heading keeps
+   the hand-drawn outline, but only two places actually move: the wordmark in
+   the hero and the ticket section. The rest of the page holds still on
+   purpose — all of it moving at once read as too restless. Runs only while
+   the block is on screen and never in lite mode. */
 @keyframes boilBig {
   0% { filter: url(#fest-boil-a); }
   33.4% { filter: url(#fest-boil-b); }
@@ -58,15 +61,14 @@
 
 .boil { filter: url(#fest-boil-a); }
 .boilSmall { filter: url(#fest-boil-sa); }
-[data-inview="true"] .boil { animation: boilBig 0.42s steps(1) infinite; }
-[data-inview="true"] .boilSmall { animation: boilSmall 0.42s steps(1) infinite; }
+.hero[data-inview="true"] .logo.boil,
+.forest[data-inview="true"] .boil { animation: boilBig 0.8s steps(1) infinite; }
+.hero[data-inview="true"] .festivalWord.boilSmall,
+.forest[data-inview="true"] .boilSmall { animation: boilSmall 0.8s steps(1) infinite; }
+/* Pictures, tags and buttons keep their tilt but sit still; only the rubber
+   stamps on the ticket batches still shake. */
 .jitter { transform: rotate(var(--tilt, 0deg)); }
-[data-inview="true"] .jitter { animation: jitter 0.5s steps(1) infinite; }
-/* A picture holds still while the pointer is on it. */
-[data-inview="true"] .shot:hover,
-[data-inview="true"] .reel button:hover,
-[data-inview="true"] .mapButton:hover,
-[data-inview="true"] .filmPoster:hover { animation-play-state: paused; }
+[data-inview="true"] .stepStamp.jitter { animation: jitter 0.5s steps(1) infinite; }
 
 .root[data-lite="true"] .boil,
 .root[data-lite="true"] .boilSmall {
@@ -149,7 +151,7 @@
   height: auto;
   clip-path: inset(0 0 calc(max(100vw, 900px) * var(--trim, 0)) 0);
   /* Only ever drifts downward, into its own section, never off the seam. */
-  transform: translate3d(-50%, calc((var(--p, 0) + 1) * var(--depth, 0) * 1px), 0) scaleY(calc(1 + var(--va, 0) * 0.07));
+  transform: translate3d(-50%, calc((var(--p, 0) + 1) * var(--depth, 0) * 1px), 0);
   transform-origin: 50% 100%;
   pointer-events: none;
   user-select: none;
@@ -188,29 +190,12 @@
 .stars {
   object-position: 50% 0;
   transform: translate3d(0, calc(var(--h) * -20%), 0) scale(calc(1 + var(--h) * 0.55)) rotate(calc(var(--h) * -7deg));
-  animation: twinkle 1.3s steps(1) infinite;
 }
-/* The same stars again, mirrored and out of step, so they never blink together. */
+/* The same stars again, mirrored and fainter, for depth. The sky holds still. */
 .starsB {
   transform: translate3d(0, calc(var(--h) * -32%), 0) scale(calc(-1.25 - var(--h) * 0.8), calc(1.25 + var(--h) * 0.8)) rotate(calc(var(--h) * 11deg));
-  animation: twinkleB 1.7s steps(1) infinite;
+  opacity: 0.55;
 }
-@keyframes twinkle {
-  0% { opacity: 1; translate: 0 0; rotate: 0deg; }
-  17% { opacity: 0.5; translate: 1.6px -1.2px; rotate: 0.3deg; }
-  34% { opacity: 0.9; translate: -1.2px 1.4px; rotate: -0.25deg; }
-  50% { opacity: 0.35; translate: 0.8px 1.8px; rotate: 0.15deg; }
-  67% { opacity: 1; translate: -1.8px -0.6px; rotate: -0.35deg; }
-  84% { opacity: 0.6; translate: 1px 0.6px; rotate: 0.2deg; }
-}
-@keyframes twinkleB {
-  0% { opacity: 0.25; translate: -1.4px 1px; }
-  20% { opacity: 0.85; translate: 1.2px 1.6px; }
-  40% { opacity: 0.4; translate: 1.8px -1px; }
-  60% { opacity: 0.95; translate: -0.8px -1.6px; }
-  80% { opacity: 0.55; translate: 0.4px 1.2px; }
-}
-
 .meteors { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .meteor {
   position: absolute;
@@ -542,23 +527,6 @@
   background: var(--hill-mid);
 }
 .shot[data-tone="night"] img, .shot[data-tone="night"] > video { border-color: var(--lilac); }
-/* Scrolling bends shapes out of place. */
-.shot > button, .shot > video {
-  transform: skewY(calc(var(--v, 0) * 5deg)) scaleY(calc(1 + var(--va, 0) * 0.07));
-}
-/* Photographs also turn colour while moving; the painted layers do not. */
-.shot > *, .reel button, .mapButton img { filter: hue-rotate(calc(var(--v, 0) * 150deg)) saturate(calc(1 + var(--va, 0) * 1.2)); }
-.root[data-warping="true"] .shot > *,
-.root[data-warping="true"] .reel button,
-.root[data-warping="true"] .mapButton img,
-.root[data-warping="true"] .lineup ol { filter: url(#fest-warp) hue-rotate(calc(var(--v, 0) * 150deg)) saturate(calc(1 + var(--va, 0) * 1.2)); }
-.root[data-warping="true"] .edge,
-.root[data-warping="true"] .heroHill,
-.root[data-warping="true"] .forestEdge,
-.root[data-warping="true"] .tree > img:first-child {
-  filter: url(#fest-warp);
-}
-.echo { transform: skewX(calc(var(--v, 0) * -10deg)); }
 
 /* ---- mystery line up, standing on the near hill -------------------------- */
 .lineup { margin: calc(max(100vw, 900px) * -0.42) 0 clamp(4rem, 12vw, 8rem); }
@@ -574,17 +542,9 @@
   height: 0.74em;
   margin-right: 0.3em;
   background: var(--salmon);
-  animation: redact 2.6s steps(1) calc(var(--i) * -0.37s) infinite paused;
 }
 .lineup li:nth-child(3n) i:last-child { background: var(--lilac); }
 .lineup li:nth-child(5n + 2) i:first-child { background: var(--red); }
-[data-inview="true"] .lineup li i { animation-play-state: running; }
-@keyframes redact {
-  0%, 100% { opacity: 1; scale: 1 1; }
-  46% { opacity: 0.35; scale: 0.92 1; }
-  54% { opacity: 1; scale: 1.05 1; }
-  62% { opacity: 0.6; scale: 1 1; }
-}
 .lineup p { margin: 1.2rem 0 0; max-width: 34rem; }
 @media (min-width: 760px) {
   .lineup ol { columns: 2; column-gap: 4rem; }
@@ -613,9 +573,8 @@
   pointer-events: none;
 }
 .tripSky { object-position: 38% 30%; transform: translate3d(0, calc(var(--p, 0) * -60px), 0); }
-.tripStars { transform: translate3d(0, calc(var(--p, 0) * -200px), 0) scale(1.2); animation: twinkle 1.3s steps(1) infinite paused; }
-.tripStarsB { transform: translate3d(0, calc(var(--p, 0) * -340px), 0) scale(-1.7, 1.7); animation-name: twinkleB; animation-duration: 1.7s; }
-[data-inview="true"] .tripStars { animation-play-state: running; }
+.tripStars { transform: translate3d(0, calc(var(--p, 0) * -200px), 0) scale(1.2); }
+.tripStarsB { transform: translate3d(0, calc(var(--p, 0) * -340px), 0) scale(-1.7, 1.7); opacity: 0.55; }
 /* The camp: tents pitched along the bottom of the night, nearer ones larger. */
 .camp {
   position: absolute;
@@ -656,8 +615,6 @@
 }
 .campRidge path { vector-effect: non-scaling-stroke; }
 .campGround[data-far] .campRidge { fill: #191544; stroke-opacity: 0.5; }
-[data-inview="true"] .campRidge { animation: boilSmall 0.5s steps(1) infinite; }
-.root[data-lite="true"] .campRidge { animation: none; }
 .camp .tent { z-index: 3; }
 .camp .tent:nth-of-type(2), .camp .tent:nth-of-type(4), .camp .tent:nth-of-type(6) { z-index: 1; }
 .tent[data-flip] img { scale: -1 1; }
@@ -708,7 +665,7 @@
   text-transform: uppercase;
   color: transparent;
   -webkit-text-stroke: 1.5px var(--salmon);
-  transform: translate3d(0, calc(var(--i) * -0.2em + var(--v, 0) * var(--i) * -46px), 0);
+  transform: translate3d(0, calc(var(--i) * -0.2em), 0);
   opacity: calc(1 - var(--i) * 0.22);
 }
 .tripSub {
@@ -738,7 +695,7 @@
   left: 50%;
   bottom: calc(100% - 2px);
   width: max(100%, 900px);
-  transform: translate3d(-50%, calc((var(--p, 0) + 1) * 12px), 0) scaleY(calc(1 + var(--va, 0) * 0.06));
+  transform: translate3d(-50%, calc((var(--p, 0) + 1) * 12px), 0);
   transform-origin: 50% 100%;
   pointer-events: none;
   will-change: transform;
@@ -746,7 +703,7 @@
 /* Below 900px the layer is wider than the screen: slide it so the clearing
    with the dome stays in view. */
 @media (max-width: 899px) {
-  .forestEdge { transform: translate3d(-66%, calc((var(--p, 0) + 1) * 12px), 0) scaleY(calc(1 + var(--va, 0) * 0.06)); }
+  .forestEdge { transform: translate3d(-66%, calc((var(--p, 0) + 1) * 12px), 0); }
 }
 .forestImage { position: relative; display: block; width: 100%; height: auto; }
 /* Coordinates below are percentages of the forest layer. */
@@ -1200,7 +1157,7 @@
   width: var(--w);
   left: var(--x, auto);
   right: var(--r, auto);
-  transform: translate3d(0, calc(var(--p, 0) * var(--depth, 20) * 1px), 0) skewX(calc(var(--v, 0) * 9deg));
+  transform: translate3d(0, calc(var(--p, 0) * var(--depth, 20) * 1px), 0);
   will-change: transform;
 }
 .tree > img:first-child { display: block; width: 100%; height: auto; }
