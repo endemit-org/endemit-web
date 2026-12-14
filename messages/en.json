@@ -913,7 +913,7 @@
       "pickupByAgreementNote": "We will contact you to arrange a time and place."
     },
     "otcSignIn": {
-      "subject": "Your sign-in code: {code}",
+      "subject": "{code} is your sign-in code",
       "heading": "Your Sign-in Code",
       "intro": "Use the code below to sign in to your account. This code will expire in {minutes, plural, one {# minute} other {# minutes}}.",
       "orClick": "Or click the button below:",

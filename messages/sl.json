@@ -913,7 +913,7 @@
       "pickupByAgreementNote": "Se ti oglasimo pa se zmenimo za čas in kraj."
     },
     "otcSignIn": {
-      "subject": "Tvoja koda za prjavo: {code}",
+      "subject": "{code} je tvoja koda za prjavo",
       "heading": "Tvoja koda za prjavo",
       "intro": "Za prjavo v svoj račun uporabi spodnjo kodo. Koda bo potekla čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
       "orClick": "Ali klikni spodnji gumb:",
