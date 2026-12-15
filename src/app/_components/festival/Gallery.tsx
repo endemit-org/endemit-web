@@ -83,7 +83,7 @@ export default function Gallery({
       {open ? (
         <div className={styles.wall}>
           {photos.map((item, index) => (
-            <button key={item.slug} type="button" data-photo={item.slug} data-target={item.slug === target} onClick={() => setZoom(index)}>
+            <button key={item.slug} type="button" data-photo={item.slug} aria-label={`${labels.title} · ${index + 1}`} data-target={item.slug === target} onClick={() => setZoom(index)}>
               <img
                 src={`${ART}/photo-${item.slug}-640.webp`}
                 srcSet={`${ART}/photo-${item.slug}-640.webp 640w, ${ART}/photo-${item.slug}.webp ${item.w}w`}

@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { formatPrice } from "@/lib/util/formatting";
 import type { FestivalLocale } from "./copy";
@@ -26,7 +26,6 @@ const text = {
     checkout: "Continue to payment",
     closed: "Ticket sale opens soon. Leave your email below and you hear first.",
     notify: "Tell me when",
-    demo: "Demo: products are not published yet. Prices are placeholders and nothing is charged.",
     less: "Less",
     more: "More",
   },
@@ -47,7 +46,6 @@ const text = {
     checkout: "Naprej na plačilo",
     closed: "Prodaja kart se ofne kmalo. Posti email spodi pa zveš prvi.",
     notify: "Javi mi",
-    demo: "Demo: produkti še niso objavleni. Cene so začasne, nč se ne zaračuna.",
     less: "Mn",
     more: "Več",
   },
@@ -108,16 +106,75 @@ export function Stepper({
   );
 }
 
+// Scroll only the picker: a restored booking must not move the whole page.
+function revealTopup(button: HTMLButtonElement) {
+  const strip = button.parentElement;
+  if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+  const left = button.offsetLeft - strip.scrollLeft;
+  if (left < 5 || left + button.offsetWidth > strip.clientWidth - 5) {
+    strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
+  }
+}
+
+export function TopupPicker({
+  offers,
+  value,
+  label,
+  none,
+  onChange,
+}: {
+  offers: FestivalOffer[];
+  value: Booking["topup"];
+  label: string;
+  none: string;
+  onChange: (topup: Booking["topup"]) => void;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const strip = row.current;
+    const selected = strip?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!strip || !selected) return;
+
+    revealTopup(selected);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => revealTopup(selected));
+    observer.observe(strip);
+    observer.observe(selected);
+    return () => observer.disconnect();
+  }, [value]);
+
+  return (
+    <div
+      ref={row}
+      className={styles.chips}
+      role="group"
+      aria-label={label}
+      onFocus={event => {
+        if (event.target instanceof HTMLButtonElement && event.target.matches(":focus-visible")) revealTopup(event.target);
+      }}
+    >
+      <button type="button" className={styles.chip} aria-pressed={value === null} onClick={() => onChange(null)}>
+        {none}
+      </button>
+      {offers.map(offer => (
+        <button key={offer.key} type="button" className={styles.chip} aria-pressed={value === offer.key} onClick={() => onChange(offer.key)}>
+          {offer.label}
+          {offer.bonus > 0 ? <sup>+{offer.bonus}</sup> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function TicketBuilder({
   locale,
   offers,
   salesOpen,
-  demo = false,
 }: {
   locale: FestivalLocale;
   offers: FestivalOffer[];
   salesOpen: boolean;
-  demo?: boolean;
 }) {
   const t = text[locale];
   const router = useRouter();
@@ -228,17 +285,7 @@ export default function TicketBuilder({
           <div>
             <span className={styles.rowLabel}>{t.topup}</span>
           </div>
-          <div className={styles.chips}>
-            <button type="button" className={styles.chip} aria-pressed={booking.topup === null} onClick={() => update({ topup: null })}>
-              {t.none}
-            </button>
-            {topups.map(offer => (
-              <button key={offer.key} type="button" className={styles.chip} aria-pressed={booking.topup === offer.key} onClick={() => update({ topup: offer.key })}>
-                {offer.label}
-                {offer.bonus > 0 ? <sup>+{offer.bonus}</sup> : null}
-              </button>
-            ))}
-          </div>
+          <TopupPicker offers={topups} value={booking.topup} label={t.topup} none={t.none} onChange={topup => update({ topup })} />
         </div>
       ) : null}
 
@@ -247,7 +294,6 @@ export default function TicketBuilder({
         <span className={`${styles.totalSum} ${styles.boilSmall}`}>{formatPrice(total)}</span>
       </div>
 
-      {demo ? <p className={styles.notice}>{t.demo}</p> : null}
       {salesOpen ? (
         <div className={styles.builderActions}>
           <button

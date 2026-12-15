@@ -13,7 +13,6 @@
   --pink: #cf5a8a;
   --lilac: #a99bea;
   --cream: #f6e9df;
-  --eye: #ffd23f;
   --gutter: clamp(18px, 5vw, 56px);
   position: relative;
   overflow-x: clip;
@@ -25,7 +24,7 @@
 }
 
 .root :focus-visible {
-  outline: 2px solid var(--eye);
+  outline: 2px solid var(--cream);
   outline-offset: 3px;
 }
 
@@ -36,12 +35,7 @@
 }
 
 /* ---- hand-drawn motion --------------------------------------------------
-   Headings "boil": three displacement filters swapped in hard steps, the way
-   a traced animation cel jitters between frames. Every boiled heading keeps
-   the hand-drawn outline, but only two places actually move: the wordmark in
-   the hero and the ticket section. The rest of the page holds still on
-   purpose — all of it moving at once read as too restless. Runs only while
-   the block is on screen and never in lite mode. */
+   The wordmark settles after one cycle. The ticket section moves in view. */
 @keyframes boilBig {
   0% { filter: url(#fest-boil-a); }
   33.4% { filter: url(#fest-boil-b); }
@@ -61,9 +55,8 @@
 
 .boil { filter: url(#fest-boil-a); }
 .boilSmall { filter: url(#fest-boil-sa); }
-/* The tickets heading keeps its drawn outline but stands still. */
-.hero[data-inview="true"] .logo.boil { animation: boilBig 0.8s steps(1) infinite; }
-.hero[data-inview="true"] .festivalWord.boilSmall,
+.hero .logo.boil { animation: boilBig 1.2s steps(1); }
+.hero .festivalWord.boilSmall { animation: boilSmall 1.2s steps(1); }
 .forest[data-inview="true"] .boilSmall { animation: boilSmall 0.8s steps(1) infinite; }
 /* Pictures, tags and buttons keep their tilt but sit still; only the rubber
    stamps on the ticket batches still shake. */
@@ -144,12 +137,9 @@
 .edge {
   position: absolute;
   left: 50%;
-  /* --trim cuts the painted strip along the layer's bottom edge (fraction of
-     its width) and lowers the layer by the same amount, so the seam stays shut. */
-  bottom: calc(100% - 2px - max(100vw, 900px) * var(--trim, 0));
+  bottom: calc(100% - var(--foot));
   width: max(100%, 900px);
   height: auto;
-  clip-path: inset(0 0 calc(max(100vw, 900px) * var(--trim, 0)) 0);
   /* Only ever drifts downward, into its own section, never off the seam. */
   transform: translate3d(-50%, calc((var(--p, 0) + 1) * var(--depth, 0) * 1px), 0);
   transform-origin: 50% 100%;
@@ -161,10 +151,10 @@
 /* ---- hero -------------------------------------------------------------- */
 .hero {
   position: relative;
-  height: 190svh;
+  height: 160svh;
   background: var(--night);
   /* 0 at the top of the page, 1 when the pinned sky lets go. */
-  --h: clamp(0, (var(--p, -0.31) + 0.31) / 0.62, 1);
+  --h: clamp(0, (var(--p, -0.231) + 0.231) / 0.462, 1);
 }
 .heroPin {
   position: sticky;
@@ -174,6 +164,7 @@
   display: grid;
   place-items: center;
 }
+.heroPin > picture { position: absolute; inset: 0; }
 .sky, .stars {
   position: absolute;
   inset: -12% 0;
@@ -185,56 +176,28 @@
 }
 .sky {
   object-position: 38% 30%;
-  transform: translate3d(0, calc(var(--h) * -7%), 0) scale(calc(1.06 + var(--h) * 0.3));
+  transform: translate3d(0, calc(var(--h) * -5%), 0) scale(calc(1.06 + var(--h) * 0.12));
 }
 .stars {
   object-position: 50% 0;
   /* Held back, so the sky reads as night and not as glitter. */
-  opacity: 0.55;
-  transform: translate3d(0, calc(var(--h) * -20%), 0) scale(calc(1 + var(--h) * 0.55)) rotate(calc(var(--h) * -7deg));
+  opacity: 0.42;
+  transform: translate3d(0, calc(var(--h) * -9%), 0) scale(calc(1 + var(--h) * 0.16));
 }
-/* The same stars again, mirrored and fainter, for depth. The sky holds still. */
+/* The same stars again, mirrored and fainter, for depth. */
 .starsB {
-  transform: translate3d(0, calc(var(--h) * -32%), 0) scale(calc(-1.25 - var(--h) * 0.8), calc(1.25 + var(--h) * 0.8)) rotate(calc(var(--h) * 11deg));
-  opacity: 0.25;
-}
-.meteors { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.meteor {
-  position: absolute;
-  top: var(--y);
-  left: var(--x);
-  width: clamp(70px, 16vw, 190px);
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0));
-  transform-origin: 0 50%;
-  opacity: 0;
-  animation: meteor var(--dur, 5.5s) linear var(--delay, 0s) infinite;
-}
-@keyframes meteor {
-  0% { opacity: 0; transform: rotate(-32deg) translate3d(60vw, 0, 0); }
-  /* The flight takes about a second and a half; the rest of the long cycle is dark. */
-  1% { opacity: 1; }
-  5% { opacity: 1; }
-  7%, 100% { opacity: 0; transform: rotate(-32deg) translate3d(-70vw, 0, 0); }
+  transform: translate3d(0, calc(var(--h) * -14%), 0) scale(calc(-1.25 - var(--h) * 0.24), calc(1.25 + var(--h) * 0.24));
+  opacity: 0.18;
 }
 
 .mark {
   position: relative;
   z-index: 2;
-  width: min(78vw, 640px);
+  width: min(78vw, 640px, 80svh);
   text-align: center;
-  /* Sinks while the hill rises in front, and must be wholly behind the hill
-     by the time the pinned sky lets go. The hill's height follows the screen
-     width, so on a wide screen it grows past the top and a small sink does
-     it, while on a narrow or tall screen it only reaches part of the way up
-     and the dome and wordmark have to come down to meet it.
-     --sink is that distance: from where the dome's apex starts (half the
-     screen, less the dome's own height, which follows its width) down to
-     where the dip in the hill's edge ends up (about 0.58 of the hill's width
-     above the bottom), plus a margin. */
-  --sink: max(9svh, 72svh - 0.576 * max(100vw, 900px) + 0.45 * min(96vw, 100svh));
-  transform: translate3d(0, calc(var(--h) * var(--sink)), 0) scale(calc(1 + var(--h) * 0.1));
+  /* The flyer leaves first, revealing the slower-moving clearing beneath. */
+  transform: translate3d(0, calc(var(--h) * -80svh), 0);
+  opacity: clamp(0, 1.25 - var(--h) * 1.25, 1);
   will-change: transform;
 }
 .markTitle { position: relative; margin: 0; }
@@ -279,7 +242,7 @@
   margin: 0.32em 0 0 0.62em;
   font-family: var(--font-heading), sans-serif;
   font-weight: 400;
-  font-size: clamp(2rem, 9.4vw, 4.9rem);
+  font-size: min(9.4vw, 4.9rem, 9.8svh);
   letter-spacing: 0.62em;
   line-height: 1;
   color: var(--red);
@@ -287,14 +250,16 @@
 .dateline {
   margin: 1.5rem 0 0;
   font-family: var(--font-heading), sans-serif;
-  font-size: clamp(1.25rem, 4.6vw, 1.9rem);
-  letter-spacing: 0.2em;
+  font-size: clamp(1.15rem, 5vw, 1.9rem);
+  line-height: 1.2;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--cream);
 }
 .dateline b { color: var(--salmon); font-weight: 400; }
-.heroActions { margin-top: 1.6rem; display: flex; justify-content: center; }
-/* Sits under the button in the same column, so the two can never collide. */
+.heroActions { margin-top: clamp(1rem, 3svh, 1.6rem); display: flex; justify-content: center; }
+.heroActions .tagSolid, .map .dialogClose { background: var(--salmon); color: var(--hill-far); border-color: var(--salmon); }
+.heroActions .tagSolid:is(:hover, :focus-visible), .map .dialogClose:is(:hover, :focus-visible) { background: var(--cream); border-color: var(--cream); }
 .language {
   position: absolute;
   z-index: 4;
@@ -320,7 +285,7 @@
 .account a, .account button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-family: var(--font-heading), sans-serif; font-size: 0.95rem; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
 .account a:hover, .account button:hover { color: var(--salmon); }
 .accountWho { font-family: inherit !important; font-size: 0.82rem !important; letter-spacing: 0 !important; text-transform: none !important; display: inline-flex; align-items: center; gap: 0.45em; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--cream) !important; text-decoration: none !important; }
-.accountWho i { flex: none; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--eye); }
+.accountWho i { flex: none; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--salmon); }
 .legal { flex: 0 0 100%; margin: 0.6rem 0 0; padding-top: 1.2rem; border-top: 2px dashed rgba(169, 155, 234, 0.3); font-size: 0.8rem; text-align: center; color: var(--lilac); opacity: 0.85; }
 /* The way back to the rest of Endemit. */
 .home {
@@ -332,20 +297,24 @@
   padding: 0.4em 0.9em 0.32em;
 }
 .scrollHint {
-  display: block;
-  margin-top: clamp(1.4rem, 5svh, 3rem);
+  position: absolute;
+  z-index: 4;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  padding: 0.8rem;
   font-family: var(--font-heading), sans-serif;
-  font-size: 0.95rem;
-  letter-spacing: 0.4em;
+  font-size: 1.05rem;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--lilac);
-  animation: bob 1.6s steps(2) infinite;
+  color: var(--cream);
+  text-shadow: 0 1px 5px var(--hill-far);
+  transform: translateY(calc(var(--h) * 24rem));
 }
+.scrollHint:hover { color: var(--salmon); }
 @keyframes bob { 50% { translate: 0 7px; } }
 @media (max-height: 600px) { .scrollHint { display: none; } }
 .heroHill {
   position: absolute;
-  z-index: 3;
+  z-index: 1;
   left: 50%;
   bottom: -2px;
   width: max(100%, 900px);
@@ -353,17 +322,53 @@
      on a phone it stays too low to ever cover the sky. */
   max-width: none;
   /* Ends pushed down past its slanted painted bottom, so no sky shows under it. */
-  transform: translate3d(-50%, calc(64% - var(--h) * 45%), 0) scale(calc(1 + var(--h) * 0.9));
+  transform: translate3d(-50%, calc(46% - var(--h) * 32%), 0) scale(calc(1 + var(--h) * 0.45));
   transform-origin: 50% 100%;
   pointer-events: none;
   will-change: transform;
+}
+.heroForest {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 90%;
+  width: max(100%, 760px, 90svh);
+  translate: -50% -35%;
+  transform-origin: 50% 35%;
+  transform: translateY(calc(var(--h) * -36svh)) scale(calc(1 + var(--h) * 0.15));
+  pointer-events: none;
+}
+.heroForest::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 38%, var(--hill-far) 78%);
+}
+.heroForest::before {
+  content: "";
+  position: absolute;
+  inset: 99% 0 -100svh;
+  background: var(--hill-far);
+}
+@media (max-width: 760px) {
+  .heroForest { top: 83%; }
+  .mark { translate: 0 -4svh; }
+}
+@media (min-aspect-ratio: 3/2) {
+  .heroForest { scale: 1 0.78; }
+}
+@media (max-height: 600px) {
+  .mark { width: min(78vw, 62svh); }
+  .domeMark { width: min(96vw, 78svh); }
+  .festivalWord { font-size: min(8vw, 7svh); }
+  .dateline { margin: 1rem -4rem 0; font-size: 1.15rem; }
 }
 
 .sound {
   position: fixed;
   z-index: 40;
-  right: 14px;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  right: var(--gutter);
+  bottom: calc(4rem + env(safe-area-inset-bottom));
   width: 48px;
   height: 48px;
   display: grid;
@@ -405,21 +410,23 @@
 }
 .nav a:hover, .nav a:focus-visible { color: var(--cream); }
 .nav a[aria-current="true"] { color: var(--salmon); border-bottom-color: var(--red); }
+@media (max-width: 540px) {
+  .nav { gap: 3vw; }
+  .nav a { font-size: clamp(1rem, 4.8vw, 1.25rem); letter-spacing: 0.08em; }
+}
 .section[id], .lineup { scroll-margin-top: 3rem; }
 .sound svg { width: 22px; height: 22px; }
 .sound[aria-pressed="true"] { background: var(--salmon); color: var(--hill-near); }
 
 /* ---- about ------------------------------------------------------------- */
-.about { background: var(--hill-far); padding-top: clamp(2rem, 6vw, 4rem); }
+.about { background: var(--hill-far); padding-top: clamp(2rem, 6vw, 4rem); padding-bottom: 0; }
 /* The place from the air: one wide picture, a row of four under it. */
 .aerial {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: clamp(10px, 2vw, 18px);
-  /* Pulled up over the hero's hill, so the pictures are already rising into
-     view while the hill takes the wordmark, instead of after a whole screen
-     of empty hill. The first term undoes the section's own top padding. */
-  margin-top: calc(clamp(2rem, 6vw, 4rem) * -1 - 42svh);
+  /* Bring the real meadow into view just as the painted clearing arrives. */
+  margin-top: calc(clamp(2rem, 6vw, 4rem) * -1 - 22svh);
   margin-bottom: clamp(3rem, 8vw, 6rem);
 }
 /* The Drava, as a sign: five lines that run in from the left as the page
@@ -485,26 +492,6 @@
 @media (min-width: 900px) {
   .aboutGrid { grid-template-columns: 1.05fr 1fr; align-items: end; gap: 5rem; }
 }
-
-/* ---- band: the festival's phrases, once, standing still ----------------- */
-.marquee {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.35em 0;
-  margin: 0;
-  padding: 0.7rem var(--gutter) 0.55rem;
-  border-block: 2px solid var(--red);
-  background: var(--hill-near);
-  color: var(--red);
-  font-family: var(--font-heading), sans-serif;
-  font-size: clamp(1.15rem, 3.4vw, 1.9rem);
-  letter-spacing: 0.12em;
-  line-height: 1;
-  text-align: center;
-  text-transform: uppercase;
-}
-.marquee span:not(:last-child)::after { content: "·"; margin: 0 0.7em; color: var(--salmon); }
 
 /* ---- film -------------------------------------------------------------- */
 .film { background: var(--hill-mid); padding-bottom: calc(max(100vw, 900px) * 0.5 + 2rem); }
@@ -592,7 +579,7 @@
 .gallery { overflow-y: auto; overscroll-behavior: contain; }
 .wall { columns: 2; column-gap: 8px; padding: calc(4.6rem + env(safe-area-inset-top)) 8px 2rem; }
 .wall button { display: block; width: 100%; margin: 0 0 8px; padding: 0; border: 0; background: var(--hill-mid); break-inside: avoid; cursor: zoom-in; }
-.wall button[data-target="true"] { outline: 3px solid var(--eye); outline-offset: -3px; }
+.wall button[data-target="true"] { box-shadow: 0 0 0 3px var(--salmon); }
 .wall img { display: block; width: 100%; height: auto; }
 @media (min-width: 700px) { .wall { columns: 3; column-gap: 12px; padding-inline: 12px; } .wall button { margin-bottom: 12px; } }
 @media (min-width: 1100px) { .wall { columns: 4; } }
@@ -614,6 +601,7 @@
   grid-template-columns: repeat(6, 1fr);
   gap: clamp(10px, 2.6vw, 22px);
   margin-top: 2.6rem;
+  scroll-margin-top: 5rem;
 }
 .shot {
   position: relative;
@@ -632,6 +620,44 @@
   background: var(--hill-mid);
 }
 .shot[data-tone="night"] img, .shot[data-tone="night"] > button > video { border-color: var(--lilac); }
+.strip { display: contents; }
+@media (max-width: 700px) {
+  .collage { grid-template-columns: minmax(0, 1fr); }
+  /* Pack portraits into the gaps under landscapes, with the occasional full-height print. */
+  .strip {
+    display: grid;
+    grid-auto-flow: column dense;
+    reading-flow: grid-columns;
+    grid-template-rows: clamp(115px, 36vw, 184px) clamp(132px, 42vw, 216px);
+    grid-auto-columns: clamp(80px, 25vw, 130px);
+    gap: 10px;
+    margin: -1.5rem calc(-1 * var(--gutter));
+    padding: 1.5rem var(--gutter);
+    overflow-x: auto;
+    scroll-padding-inline: var(--gutter);
+  }
+  .strip:focus-visible { outline-offset: -3px; }
+  .strip .shot {
+    grid-column: span 2;
+    min-width: 0;
+    min-height: 0;
+    translate: 0 calc(var(--drop) * 0.4);
+  }
+  .strip .shot[data-frame="small"] { grid-column: span 1; }
+  .strip .shot[data-frame="tall"] { grid-row: span 2; }
+  .strip .shot[data-frame="lower"] { grid-row: 2; }
+  .strip .shot[data-frame="panorama"] { grid-column: span 4; }
+  .strip .shot > button:has(> video)::after {
+    content: "";
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--hill-near) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f6e9df' d='M9 6v12l9-6z'/%3E%3C/svg%3E") center / cover;
+  }
+}
 
 /* ---- mystery line up, standing on the near hill -------------------------- */
 .lineup { margin: calc(max(100vw, 900px) * -0.42) 0 clamp(4rem, 12vw, 8rem); }
@@ -818,10 +844,9 @@
   .forestEdge { transform: translate3d(-66%, calc((var(--p, 0) + 1) * 12px), 0); }
 }
 .forestImage { position: relative; display: block; width: 100%; height: auto; }
-/* The forest hangs a little into the section below and ends there in a wave
-   cut out of the painting itself, so it does not stop on a ruled line. The
-   mask is a solid block with a wavy strip under it. */
-.forestImage, .forestFront {
+/* Cut the same wave into the painted hill and forest where they overlap
+   the grainy background below. */
+.edge, .forestImage, .forestFront {
   --foot: clamp(34px, 5vw, 70px);
   -webkit-mask:
     linear-gradient(#000 0 0) top / 100% calc(100% - var(--foot) + 1px) no-repeat,
@@ -1000,16 +1025,19 @@
 }
 @keyframes acid {
   0% {
-    filter: blur(calc(var(--far, 0) * 0.6px)) hue-rotate(calc(var(--far, 0) * -25deg)) saturate(1.2);
+    color: var(--lilac);
+    filter: blur(calc(var(--far, 0) * 0.6px));
     rotate: calc(var(--far, 0) * -0.35deg);
     translate: 0 0;
   }
   50% {
-    filter: blur(calc(var(--far, 0) * 0.5px)) hue-rotate(calc(var(--far, 0) * 55deg)) saturate(1.7);
+    color: var(--cream);
+    filter: blur(calc(var(--far, 0) * 0.5px));
     translate: calc(var(--far, 0) * 1.5px) calc(var(--far, 0) * -2px);
   }
   100% {
-    filter: blur(calc(var(--far, 0) * 0.6px)) hue-rotate(calc(60deg + var(--far, 0) * 70deg)) saturate(2.1);
+    color: var(--salmon);
+    filter: blur(calc(var(--far, 0) * 0.6px));
     rotate: calc(var(--far, 0) * 0.4deg);
     translate: calc(var(--far, 0) * -1.5px) calc(var(--far, 0) * 1.5px);
   }
@@ -1019,8 +1047,8 @@
   animation: split calc(1.9s + var(--far, 0) * 0.3s) steps(5) infinite alternate;
 }
 @keyframes split {
-  from { text-shadow: calc(var(--far, 0) * -1.4px) 0 rgba(238, 59, 79, 0.75), calc(var(--far, 0) * 1.4px) 0 rgba(63, 221, 255, 0.6); }
-  to { text-shadow: calc(var(--far, 0) * 2.2px) calc(var(--far, 0) * 0.8px) rgba(255, 210, 63, 0.7), calc(var(--far, 0) * -2.2px) calc(var(--far, 0) * -0.8px) rgba(207, 90, 138, 0.75); }
+  from { text-shadow: calc(var(--far, 0) * -1.4px) 0 rgba(238, 59, 79, 0.75), calc(var(--far, 0) * 1.4px) 0 rgba(169, 155, 234, 0.6); }
+  to { text-shadow: calc(var(--far, 0) * 2.2px) calc(var(--far, 0) * 0.8px) rgba(244, 167, 143, 0.7), calc(var(--far, 0) * -2.2px) calc(var(--far, 0) * -0.8px) rgba(207, 90, 138, 0.75); }
 }
 .root[data-lite="true"] .step[data-state="next"], .root[data-lite="true"] .step[data-state="next"] * { animation: none; }
 /* Rubber stamp: red on the batch on sale, hollow on the ones that are gone. */
@@ -1173,13 +1201,13 @@
   display: inline-block;
   margin-left: 0.6em;
   padding: 0.22em 0.5em 0.14em;
-  border: 2px solid var(--eye);
+  border: 2px solid currentColor;
   font-size: 0.5em;
   font-style: normal;
   letter-spacing: 0.1em;
   line-height: 1;
   vertical-align: 0.35em;
-  color: var(--eye);
+  color: var(--salmon);
   rotate: -3deg;
 }
 .stepper { display: inline-flex; align-items: center; gap: 0.3rem; }
@@ -1228,8 +1256,8 @@
   margin-left: 0.45em;
   padding: 0.22em 0.5em 0.14em;
   border-radius: 999px;
-  background: var(--red);
-  color: var(--cream);
+  background: var(--lilac);
+  color: var(--hill-near);
   font-size: 0.86em;
   font-weight: 600;
   line-height: 1;
@@ -1238,7 +1266,7 @@
   position: relative;
   top: -0.08em;
 }
-.chip[aria-pressed="true"] sup { background: var(--hill-near); color: var(--eye); }
+.chip[aria-pressed="true"] sup { background: var(--hill-near); color: var(--cream); }
 /* The badge is round itself, so it sits close to the chip's round end. */
 .chip:has(sup) { padding-right: 0.36em; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -1253,7 +1281,23 @@
   font-size: 1.3rem;
   cursor: pointer;
 }
-.chip[aria-pressed="true"] { border-color: var(--eye); background: var(--eye); color: var(--hill-near); }
+.chip[aria-pressed="true"] { border-color: var(--salmon); background: var(--salmon); color: var(--hill-near); }
+@media (max-width: 700px) {
+  .chips {
+    position: relative;
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: -6px;
+    padding: 6px;
+    scroll-padding-inline: 6px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 min(8.5rem, calc((100% - 1rem) / 2.5)); white-space: nowrap; }
+  .checkoutGrid { grid-template-columns: minmax(0, 1fr); }
+}
 .total { display: flex; align-items: baseline; justify-content: space-between; margin-top: 1.4rem; }
 .totalSum { font-family: var(--font-heading), sans-serif; font-size: clamp(3rem, 12vw, 4.6rem); line-height: 1; color: var(--salmon); }
 .builderActions { margin-top: 1.4rem; display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
@@ -1262,8 +1306,7 @@
   .builderActions .tag { flex: 1 1 100%; justify-content: center; text-align: center; }
 }
 .timelineTitle { margin: clamp(3rem, 9vw, 5rem) 0 0; font-family: var(--font-heading), sans-serif; font-weight: 600; font-size: clamp(2.2rem, 8vw, 3.6rem); line-height: 0.9; text-transform: uppercase; color: var(--red); }
-.demoSteps { margin: 1.2rem 0 0; padding-left: 1.3rem; display: grid; gap: 0.6rem; }
-.notice { margin: 1rem 0 0; font-size: 0.92rem; color: var(--eye); }
+.notice { margin: 1rem 0 0; font-size: 0.92rem; color: var(--salmon); }
 
 /* ---- map --------------------------------------------------------------- */
 .map { background: var(--forest-deep); }
@@ -1278,6 +1321,7 @@
   cursor: zoom-in;
 }
 .mapButton img { display: block; width: 100%; height: auto; }
+.map .dialogClose { box-shadow: 0 0 0 3px var(--hill-far); }
 
 /* ---- info + ground ------------------------------------------------------ */
 .info { background: linear-gradient(var(--forest-deep), var(--ground) 26rem); padding-bottom: min(74vw, 620px); }
@@ -1286,7 +1330,7 @@
 .infoItem h3 { margin: 0 0 0.5rem; font-family: var(--font-heading), sans-serif; font-size: 2rem; font-weight: 600; line-height: 1; text-transform: uppercase; color: var(--salmon); }
 .infoItem p { margin: 0; max-width: 38rem; }
 .infoItem p + p { margin-top: 0.8em; }
-.infoNote { color: var(--eye); }
+.infoNote { color: var(--lilac); }
 .infoItem a { color: var(--salmon); }
 @media (min-width: 900px) {
   .infoGrid { grid-template-columns: 1fr 1fr; column-gap: 4rem; }
@@ -1463,6 +1507,14 @@
 .footLogo { width: 120px; color: var(--salmon); }
 .footLogo svg { display: block; width: 100%; height: auto; }
 
+/* Leave room for the heading echoes where a picture ends on a phone. */
+@media (max-width: 700px) {
+  .aerial { margin-bottom: 6rem; }
+  .film, .forest, .outro { padding-top: 6rem; }
+  .timelineTitle { margin-top: 5rem; }
+  .info .infoItem { padding-block: 2rem; }
+}
+
 /* ---- sub pages (info, checkout) ----------------------------------------- */
 .page { position: relative; min-height: 100svh; background: var(--hill-far); padding: clamp(1.4rem, 5vw, 3rem) var(--gutter) 6rem; }
 .pageHead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: clamp(2rem, 8vw, 4rem); }
@@ -1560,6 +1612,7 @@
 .stripe { margin-top: 1.2rem; }
 
 @media (prefers-reduced-motion: reduce) {
+  html:has(.hero) { scroll-behavior: auto; }
   .root *, .root *::before, .root *::after {
     animation: none !important;
     transition: none !important;
@@ -1567,7 +1620,9 @@
   .boil, .boilSmall { filter: none; }
   .sky, .stars, .mark, .heroHill, .edge, .tree, .echo > span[aria-hidden], .tripWords span, .tripSky, .tripStars { transform: none; }
   .pattern span { transform: none; }
-  .heroHill, .edge, .forestEdge { transform: translate3d(-50%, 0, 0); }
+  .heroForest { transform: none; }
+  .heroHill { transform: translate3d(-50%, 46%, 0); }
+  .edge { transform: translate3d(-50%, 0, 0); }
   .creature { translate: 0 0; }
   .lurker { translate: -50% 0; visibility: visible; }
   .hero { height: 100svh; }

@@ -21,7 +21,7 @@ import type { FestivalLocale } from "./copy";
 import type { FestivalOffer } from "./data";
 import BoilDefs from "./BoilDefs";
 import { BOOKING_STORAGE_KEY, bookingLines, EXTRAS_ON_SALE, linesTotal, MAX_PEOPLE, normalizeBooking, readBooking, writeBooking, type Booking, type BookingLine } from "./booking";
-import { Stepper } from "./TicketBuilder";
+import { Stepper, TopupPicker } from "./TicketBuilder";
 import FestivalAccount from "./FestivalAccount";
 import styles from "./festival.module.css";
 
@@ -51,6 +51,7 @@ const text = {
     errHolder: "Add a name for every ticket.",
     errTerms: "Accept the terms to continue.",
     errGeneric: "Payment could not be started. Try again.",
+    errPaymentLoad: "Stripe couldn’t load the payment form. Refresh the page to try again.",
     signedIn: "Signed in. Tickets go to this address.",
     steps: ["Cart", "Details", "Review and pay"],
     toDetails: "Continue",
@@ -86,15 +87,7 @@ const text = {
     donationSkip: "Not now",
     donationLine: "Donation",
     donationRemove: "Remove",
-    demoBanner: "Demo: products are not published yet. Fill it in as a buyer would; no payment is made.",
-    demoDone: "This is where the payment happens",
-    demoSteps: [
-      "The order is created and the card is charged through Stripe.",
-      "The buyer lands on the confirmation page with the order summary.",
-      "A confirmation email goes to the address above.",
-      "Every ticket arrives with its own QR code and the holder's name.",
-      "Tent and bus are on the same order; the Wallet top up is credited to the account.",
-    ],
+    paymentUnavailable: "Payment is unavailable. No order was placed and you haven’t been charged.",
   },
   sl: {
     title: "Plačilo",
@@ -119,6 +112,7 @@ const text = {
     errHolder: "Vpiši ime za vsako karto.",
     errTerms: "Za naprej se mormo strinjat s pogoji.",
     errGeneric: "Plačila ni blo mogoče zagnat. Probi še enkrat.",
+    errPaymentLoad: "Stripe ni mogu naložit obrazca za plačilo. Osveži stran pa probi še enkrat.",
     signedIn: "Prijavlen si. Karte grejo na ta naslov.",
     steps: ["Košara", "Podatki", "Pregled pa plačilo"],
     toDetails: "Naprej",
@@ -154,15 +148,7 @@ const text = {
     donationSkip: "Ne zdaj",
     donationLine: "Donacija",
     donationRemove: "Odstrani",
-    demoBanner: "Demo: produkti še niso objavleni. Izpolni ko kupec; plačilo se ne izvede.",
-    demoDone: "Tu se zgodi plačilo",
-    demoSteps: [
-      "Naročilo se ustvari, kartica se bremeni prek Stripa.",
-      "Kupec pristane na strani s potrditvijo pa povzetkom naročila.",
-      "Na zgornji email gre potrditev naročila.",
-      "Vsaka karta pride s svojo QR kodo pa imenom imetnika.",
-      "Šotor pa bus sta na istem naročilu; polnitev Denarnce se prpiše na račun.",
-    ],
+    paymentUnavailable: "Plačilo ni na voljo. Naročilo ni blo oddano, nč se ni zaračunalo.",
   },
 } as const;
 
@@ -267,8 +253,7 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [demoDone, setDemoDone] = useState(false);
+  const [paymentState, setPaymentState] = useState<"loading" | "ready" | "error">("loading");
   const [promoOpen, setPromoOpen] = useState(false);
   const [step, setStep] = useState<Step>(1);
   const wide = useWide();
@@ -320,7 +305,7 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
     if (problem || !stripe || !elements) return;
     // Demo stops here: the form was validated, no card is needed, nothing is sent.
     if (demo) {
-      setDemoDone(true);
+      setError(t.paymentUnavailable);
       return;
     }
     setBusy(true);
@@ -399,22 +384,6 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
       setBusy(false);
     }
   };
-
-  if (demoDone) {
-    return (
-      <div>
-        <h2 className={`${styles.panelTitle} ${styles.boilSmall}`}>{t.demoDone}</h2>
-        <ol className={styles.demoSteps}>
-          {t.demoSteps.map(step => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-        <p className={styles.lede} style={{ marginTop: "1.4rem" }}>
-          {email.trim()} · {holders.map(holder => names[holder.field].trim()).join(", ")}
-        </p>
-      </div>
-    );
-  }
 
   const orderLines = (
     <ul className={styles.summary}>
@@ -573,17 +542,7 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
                   <div>
                     <b>{t.topup}</b>
                   </div>
-                  <div className={styles.chips}>
-                    <button type="button" className={styles.chip} aria-pressed={booking.topup === null} onClick={() => onBooking({ topup: null })}>
-                      {t.topupNone}
-                    </button>
-                    {topups.map(offer => (
-                      <button key={offer.key} type="button" className={styles.chip} aria-pressed={booking.topup === offer.key} onClick={() => onBooking({ topup: offer.key })}>
-                        {offer.label}
-                        {offer.bonus > 0 ? <sup>+{offer.bonus}</sup> : null}
-                      </button>
-                    ))}
-                  </div>
+                  <TopupPicker offers={topups} value={booking.topup} label={t.topup} none={t.topupNone} onChange={topup => onBooking({ topup })} />
                 </div>
               ) : null}
               {donation ? (
@@ -613,7 +572,7 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
                       onDonate(suggestion.amount);
                       const origin = { x: event.clientX / window.innerWidth, y: event.clientY / window.innerHeight };
                       const confetti = (await import("canvas-confetti")).default;
-                      confetti({ particleCount: 50, spread: 50, origin, colors: ["#f4a78f", "#ee3b4f", "#a99bea", "#ffd23f"] });
+                      confetti({ particleCount: 50, spread: 50, origin, colors: ["#f4a78f", "#ee3b4f", "#a99bea", "#f6e9df"] });
                     }}
                     disabled={busy}
                   >
@@ -780,9 +739,11 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
               // Mounted only while visible: the card field needs real size to lay out.
               <div className={styles.stripe}>
                 <PaymentElement
-                  onReady={() => setReady(true)}
+                  onReady={() => setPaymentState("ready")}
+                  onLoadError={() => setPaymentState("error")}
                   options={{ layout: "tabs", paymentMethodOrder: ["apple_pay", "card", "google_pay"], wallets: { applePay: "auto", googlePay: "auto" } }}
                 />
+                {paymentState === "error" ? <p className={styles.notice} role="alert">{t.errPaymentLoad}</p> : null}
               </div>
             ) : null}
 
@@ -790,7 +751,7 @@ function CheckoutForm({ lines, holders, t, locale, userEmail, demo, payable, wal
             {error ? <p className={styles.error} role="alert">{error}</p> : null}
 
             <div className={styles.payNav}>
-              <button type="submit" className={`${styles.tag} ${styles.tagSolid}`} disabled={busy || blocked || !stripe || (!walletOnly && !ready)}>
+              <button type="submit" className={`${styles.tag} ${styles.tagSolid}`} disabled={busy || blocked || !stripe || (!walletOnly && paymentState !== "ready")}>
                 {busy ? t.paying : `${t.pay} ${formatPrice(payable)}`}
               </button>
               <button type="button" className={`${styles.linkButton} ${styles.stepOnly}`} onClick={() => go(2)} disabled={busy}>
@@ -948,7 +909,6 @@ export default function FestivalCheckout({
           </Link>
         </div>
         <h1 className={`${styles.display} ${styles.pageTitle} ${styles.boil}`}>{t.title}</h1>
-        {demo ? <p className={styles.notice}>{t.demoBanner}</p> : null}
 
         {!loaded ? null : !salesOpen || !booking || !hasTicket || subTotal <= 0 ? (
           <p className={styles.lede} style={{ marginTop: "2rem" }}>
