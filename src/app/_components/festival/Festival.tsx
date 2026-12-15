@@ -103,44 +103,52 @@ function CreatureRow({ spots }: { spots: [n: number, x: string, w: number][] }) 
   );
 }
 
-type Shot = { photo: string; span: number; wide: number; tilt: number; drop?: string } | { loop: string; span: number; wide: number; tilt: number; drop?: string };
+type Shot = ({ photo: string } | { loop: string }) & {
+  span: number;
+  wide: number;
+  tilt: number;
+  drop?: string;
+  frame?: "tall" | "lower" | "panorama";
+};
 
 const DAY: Shot[] = [
   { photo: "smoke-dance-2", span: 6, wide: 7, tilt: -0.8 },
   { photo: "sunbeam-tree", span: 3, wide: 3, tilt: 1.6, drop: "1.4rem" },
   { loop: "meadow", span: 3, wide: 2, tilt: -1.4 },
-  { photo: "river", span: 4, wide: 4, tilt: 1.1 },
+  { photo: "river", span: 4, wide: 4, tilt: 1.1, frame: "lower" },
   { photo: "sign-tree", span: 2, wide: 2, tilt: -2.1, drop: "-1rem" },
   { loop: "camp", span: 2, wide: 2, tilt: 1.8 },
   { photo: "watermelon", span: 4, wide: 4, tilt: -1.2 },
-  { loop: "smoke", span: 2, wide: 3, tilt: -1.7 },
+  { loop: "smoke", span: 2, wide: 3, tilt: -1.7, frame: "tall" },
   { photo: "grass-crew", span: 6, wide: 7, tilt: 0.7 },
-  { photo: "dancers", span: 3, wide: 2, tilt: -1.5 },
+  { photo: "dancers", span: 3, wide: 2, tilt: -1.5, frame: "tall" },
   { photo: "blue-smoke", span: 3, wide: 3, tilt: 1.3, drop: "1rem" },
-  { photo: "curtain-path", span: 2, wide: 3, tilt: -1.1 },
+  { photo: "curtain-path", span: 2, wide: 3, tilt: -1.1, frame: "tall" },
   { photo: "dome-dj", span: 4, wide: 6, tilt: 0.9 },
 ];
 
 const NIGHT: Shot[] = [
   { photo: "blue-floor", span: 6, wide: 7, tilt: 0.9 },
-  { photo: "disco", span: 3, wide: 3, tilt: -1.6 },
+  { photo: "disco", span: 3, wide: 3, tilt: -1.6, frame: "tall" },
   { loop: "lasers", span: 3, wide: 2, tilt: 1.7, drop: "1.2rem" },
-  { photo: "teal-crowd", span: 6, wide: 5, tilt: -0.7 },
+  { photo: "teal-crowd", span: 6, wide: 5, tilt: -0.7, frame: "lower" },
   { photo: "blue-beam", span: 3, wide: 3, tilt: 1.4 },
   { photo: "violet-beam", span: 3, wide: 2, tilt: -1.9, drop: "-0.8rem" },
   { loop: "hands", span: 3, wide: 2, tilt: 1.2 },
-  { photo: "purple-laser", span: 3, wide: 3, tilt: -1.2, drop: "1rem" },
+  { photo: "purple-laser", span: 3, wide: 3, tilt: -1.2, drop: "1rem", frame: "tall" },
   { photo: "night-bar", span: 6, wide: 6, tilt: 0.8 },
-  { photo: "green-laser", span: 2, wide: 3, tilt: 1.8 },
+  { photo: "green-laser", span: 2, wide: 3, tilt: 1.8, frame: "tall" },
   { photo: "silhouettes", span: 2, wide: 3, tilt: -1.4 },
   { photo: "laser-dome-3", span: 2, wide: 3, tilt: 1.1 },
-  { photo: "pink-sky", span: 6, wide: 6, tilt: -0.6 },
+  { photo: "pink-sky", span: 6, wide: 6, tilt: -0.6, frame: "panorama" },
   { photo: "lantern-line", span: 6, wide: 7, tilt: 0.7 },
   { photo: "green-dome", span: 6, wide: 5, tilt: -1 },
 ];
 
-function ShotFigure({ shot, tone, labels }: { shot: Shot; tone: "day" | "night"; labels: { open: string; close: string } }) {
+function ShotFigure({ shot, tone, labels }: { shot: Shot; tone: "day" | "night"; labels: { open: string; close: string; gallery: string } }) {
   const item = "photo" in shot ? findPhoto(shot.photo) : null;
+  const frame = shot.frame ?? (item && item.w > item.h ? "wide" : "small");
+  const mobileWidth = frame === "panorama" ? 108 : frame === "small" ? 26 : 54;
   const vars = css({
     "--span": shot.span,
     "--span-wide": shot.wide,
@@ -149,13 +157,13 @@ function ShotFigure({ shot, tone, labels }: { shot: Shot; tone: "day" | "night";
     "--ratio": item ? `${item.w} / ${item.h}` : "9 / 16",
   });
   return (
-    <figure className={`${styles.shot} ${styles.jitter}`} data-tone={tone} style={vars}>
+    <figure className={`${styles.shot} ${styles.jitter}`} data-tone={tone} data-frame={frame} style={vars}>
       {item ? (
-        <button type="button" data-gallery={item.slug}>
+        <button type="button" data-gallery={item.slug} aria-label={`${labels.gallery} · ${GALLERY.indexOf(item) + 1}`}>
           <img
             src={`${ART}/photo-${item.slug}-640.webp`}
             srcSet={`${ART}/photo-${item.slug}-640.webp 640w, ${ART}/photo-${item.slug}.webp ${item.w}w`}
-            sizes={`(max-width: 900px) ${Math.round((shot.span / 6) * 100)}vw, ${Math.round((shot.wide / 12) * 1100)}px`}
+            sizes={`(max-width: 700px) ${mobileWidth}vw, (max-width: 900px) ${Math.round((shot.span / 6) * 100)}vw, ${Math.round((shot.wide / 12) * 1100)}px`}
             width={item.w}
             height={item.h}
             alt=""
@@ -253,20 +261,13 @@ function Scene({ className, children, id }: { className: string; children: React
   );
 }
 
-/* Top, left, delay and cycle in seconds. Long cycles of unequal length: one
-   meteor every seven seconds or so, never in a steady rhythm. */
-const METEORS = [
-  ["12%", "58%", 2, 17],
-  ["30%", "88%", 9, 23],
-  ["52%", "70%", 14, 29],
-] as const;
-
 type Legal = { text: string; links: { href: string; label: string }[] } | null;
 
 export default function Festival({ locale, data, legal = null }: { locale: FestivalLocale; data: FestivalData; legal?: Legal }) {
   const t = festivalCopy[locale];
   const now = Date.now();
   const dateFormat = new Intl.DateTimeFormat(locale === "sl" ? "sl-SI" : "en-GB", { day: "numeric", month: "short" });
+  const clipLabels = { open: t.clipOpen, close: t.clipClose, gallery: t.galleryAll };
   // The batch on sale, or the next one to open: later batches fade with distance from it.
   const current = Math.max(0, data.timeline.findIndex(step => stepState(step, now) !== "done"));
   return (
@@ -278,6 +279,11 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
 
       {/* ---- sky ---- */}
       <header className={styles.hero} data-scene>
+        <Link href="/" className={`${styles.tag} ${styles.home}`}>
+          ← {t.home}
+        </Link>
+        <LanguageSwitcher className={styles.language} />
+        <FestivalAccount locale={locale} />
         <div className={styles.heroPin}>
           <picture>
             <source
@@ -290,17 +296,7 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
           </picture>
           <Layer name="stars" widths={[1600, 900]} ratio={0.7808} sizes="(max-width: 700px) 82vw, 100vw" className={styles.stars} eager />
           <Layer name="stars" widths={[1600, 900]} ratio={0.7808} sizes="(max-width: 700px) 82vw, 100vw" className={`${styles.stars} ${styles.starsB}`} eager />
-          <div className={styles.meteors} aria-hidden>
-            {METEORS.map(([y, x, delay, dur], i) => (
-              <span key={i} className={styles.meteor} style={css({ "--y": y, "--x": x, "--delay": `${delay}s`, "--dur": `${dur}s` })} />
-            ))}
-          </div>
 
-          <Link href="/" className={`${styles.tag} ${styles.home}`}>
-            ← {t.home}
-          </Link>
-          <LanguageSwitcher className={styles.language} />
-          <FestivalAccount locale={locale} />
           <div className={styles.mark}>
             <h1 className={styles.markTitle}>
               <DomeMark />
@@ -317,12 +313,13 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
                 {t.cta}
               </a>
             </div>
-            <span className={styles.scrollHint} aria-hidden>
-              {t.scroll} ↓
-            </span>
           </div>
 
           <Layer name="hill-far" widths={[1600, 900]} ratio={0.4331} sizes="max(100vw, 900px)" className={styles.heroHill} eager />
+          <div className={styles.heroForest} aria-hidden>
+            <Layer name="forest" widths={[1600, 900]} ratio={0.5458} sizes="max(100vw, 760px, 90svh)" className={styles.forestImage} eager />
+          </div>
+          <a className={styles.scrollHint} href="#about">{t.scroll} ↓</a>
         </div>
       </header>
 
@@ -345,7 +342,7 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
                   <path pathLength={1} d="M-20,42 C75,-30 175,100 315,35 S545,-37 675,39 S865,107 1020,10" />
                 </svg>
               ) : null}
-              <button type="button" data-gallery={item.slug}>
+              <button type="button" data-gallery={item.slug} aria-label={`${t.galleryAll} · ${GALLERY.indexOf(item) + 1}`}>
                 <img
                   src={`${ART}/photo-${item.slug}-640.webp`}
                   srcSet={`${ART}/photo-${item.slug}-640.webp 640w, ${ART}/photo-${item.slug}.webp ${item.w}w`}
@@ -380,13 +377,6 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
         </div>
       </Scene>
 
-      {/* A still band: the same phrases once, no ticker. */}
-      <p className={styles.marquee} aria-hidden>
-        {t.marquee.map(phrase => (
-          <span key={phrase}>{phrase}</span>
-        ))}
-      </p>
-
       {/* ---- film, on the middle hill ---- */}
       <Scene className={styles.film} id="impressions">
         {/* No heading: the film is the section. Two silent clips flank it on wide screens. */}
@@ -411,10 +401,12 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
         <Layer name="hill-near" widths={[1600, 900]} ratio={0.5843} sizes="max(100vw, 900px)" className={styles.edge} style={css({ "--depth": 22 })} />
         <div className={styles.inner}>
           {data.showLineup ? null : <LineupSoon title={t.lineupTitle} soon={t.lineupSoon} claim={t.lineupClaim} note={t.lineup} past={t.lineupPast} pastHint={t.lineupPastHint} />}
-          <div className={styles.collage}>
-            {DAY.map((shot, i) => (
-              <ShotFigure key={i} shot={shot} tone="day" labels={{ open: t.clipOpen, close: t.clipClose }} />
-            ))}
+          <div className={styles.collage} id="gallery">
+            <div className={styles.strip} role="group" aria-label={t.galleryDay} tabIndex={0}>
+              {DAY.map((shot, i) => (
+                <ShotFigure key={i} shot={shot} tone="day" labels={clipLabels} />
+              ))}
+            </div>
             <div className={styles.trip}>
               <picture>
                 <source type="image/avif" srcSet={`${ART}/sky-800.avif 800w, ${ART}/sky-1000.avif 1000w, ${ART}/sky-1400.avif 1400w`} sizes="(max-width: 700px) 92vw, 100vw" />
@@ -451,9 +443,11 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
                 </p>
               </div>
             </div>
-            {NIGHT.map((shot, i) => (
-              <ShotFigure key={i} shot={shot} tone="night" labels={{ open: t.clipOpen, close: t.clipClose }} />
-            ))}
+            <div className={styles.strip} role="group" aria-label={t.galleryNight} tabIndex={0}>
+              {NIGHT.map((shot, i) => (
+                <ShotFigure key={i} shot={shot} tone="night" labels={clipLabels} />
+              ))}
+            </div>
           </div>
           <p className={styles.collageMore}>
             <button type="button" className={styles.tag} data-gallery="">
@@ -501,7 +495,7 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
             {t.ticketsIntro}
           </p>
 
-          <TicketBuilder locale={locale} offers={data.offers} salesOpen={data.salesOpen} demo={data.demo} />
+          <TicketBuilder locale={locale} offers={data.offers} salesOpen={data.salesOpen} />
 
           <h3 className={styles.timelineTitle}>{t.timelineTitle}</h3>
           <ol className={styles.timeline}>
@@ -562,7 +556,7 @@ export default function Festival({ locale, data, legal = null }: { locale: Festi
           </div>
           <Reel prevLabel={t.reelPrev} nextLabel={t.reelNext}>
             {PLACE.map((item, i) => (
-              <button key={item.slug} type="button" className={styles.jitter} data-gallery={item.slug} style={css({ "--tilt": `${[-1.4, 1.1, -0.7, 1.6, -1.2][i % 5]}deg`, "--ratio": `${item.w} / ${item.h}` })}>
+              <button key={item.slug} type="button" className={styles.jitter} data-gallery={item.slug} aria-label={`${t.galleryAll} · ${GALLERY.indexOf(item) + 1}`} style={css({ "--tilt": `${[-1.4, 1.1, -0.7, 1.6, -1.2][i % 5]}deg`, "--ratio": `${item.w} / ${item.h}` })}>
                 <img src={`${ART}/photo-${item.slug}-640.webp`} width={item.w} height={item.h} alt="" loading="lazy" decoding="async" />
               </button>
             ))}

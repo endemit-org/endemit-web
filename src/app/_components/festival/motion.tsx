@@ -75,7 +75,7 @@ export function SceneMotion({ rootId }: { rootId: string }) {
 }
 
 /** Silent looping clip. Loads and plays only while on screen. */
-export function LoopVideo({ src, poster, label }: { src: string; poster: string; label: string }) {
+export function LoopVideo({ src, poster, label, playOnMobile = true }: { src: string; poster: string; label: string; playOnMobile?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -104,12 +104,23 @@ export function LoopVideo({ src, poster, label }: { src: string; poster: string;
       },
       { rootMargin: "20% 0px" }
     );
-    observer.observe(video);
+    const mobile = window.matchMedia("(max-width: 700px)");
+    const updatePlayback = () => {
+      if (!playOnMobile && mobile.matches) {
+        observer.unobserve(video);
+        video.pause();
+      } else {
+        observer.observe(video);
+      }
+    };
+    updatePlayback();
+    if (!playOnMobile) mobile.addEventListener("change", updatePlayback);
     return () => {
+      mobile.removeEventListener("change", updatePlayback);
       still.disconnect();
       observer.disconnect();
     };
-  }, [src, poster]);
+  }, [src, poster, playOnMobile]);
 
   return <video ref={ref} muted loop playsInline preload="none" aria-label={label} />;
 }
@@ -174,7 +185,7 @@ export function ClipPlayer({ src, poster, openLabel, closeLabel }: { src: string
   return (
     <>
       <button type="button" onClick={dialog.show} aria-label={openLabel}>
-        <LoopVideo src={src} poster={poster} label="" />
+        <LoopVideo src={src} poster={poster} label="" playOnMobile={false} />
       </button>
       <dialog ref={dialog.ref} className={styles.dialog} onClose={dialog.onClose}>
         <button type="button" className={`${styles.tag} ${styles.dialogClose}`} onClick={dialog.close}>
@@ -254,7 +265,7 @@ export function MapViewer({
         <img src={`${preview}-900.webp`} srcSet={`${preview}-900.webp 900w, ${preview}-1500.webp 1500w`} sizes="(max-width: 1100px) 92vw, 1082px" alt={alt} width={width} height={height} loading="lazy" decoding="async" />
       </button>
       <dialog ref={dialog.ref} className={styles.dialog} onClose={dialog.onClose}>
-        <button type="button" className={`${styles.tag} ${styles.dialogClose}`} onClick={dialog.close}>
+        <button type="button" className={`${styles.tag} ${styles.tagSolid} ${styles.dialogClose}`} onClick={dialog.close}>
           {closeLabel}
         </button>
         <div className={styles.dialogBody}>

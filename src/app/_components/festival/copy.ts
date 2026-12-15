@@ -54,6 +54,8 @@ export type FestivalCopy = {
   nightWord: string;
   nightSub: [string, string];
   galleryAll: string;
+  galleryDay: string;
+  galleryNight: string;
   galleryClose: string;
   galleryPrevious: string;
   galleryNext: string;
@@ -62,7 +64,6 @@ export type FestivalCopy = {
   soundOn: string;
   soundOff: string;
   back: string;
-  marquee: string[];
 };
 
 export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
@@ -110,7 +111,7 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
         paragraphs: [
           "The festival is best experienced in a community setting. Camp is located within the festival grounds, free of charge for all festival ticket holders.",
         ],
-        note: "Limited number of tents can be rented for an additional fee. You can check the availability and add this service to your cart when purchasing the ticket.",
+        note: "You can rent a tent for an additional fee. Availability is limited, so don’t wait too long.",
       },
       {
         title: "Hotel & apartments",
@@ -171,12 +172,14 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     nightWord: "Two nights. Sleep by day.",
     nightSub: ["Every ticket includes a camping spot.", "Bring your own tent or rent one from us."],
     galleryAll: "All photos",
+    galleryDay: "Daytime photos and clips",
+    galleryNight: "Nighttime photos and clips",
     galleryClose: "Close",
     galleryPrevious: "Previous photo",
     galleryNext: "Next photo",
     nav: [
       { id: "about", label: "About" },
-      { id: "impressions", label: "Moments" },
+      { id: "impressions", label: "Film" },
       { id: "lineup", label: "Line up" },
       { id: "tickets", label: "Tickets" },
       { id: "map", label: "Map" },
@@ -186,7 +189,6 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     soundOn: "Sound on",
     soundOff: "Sound off",
     back: "Back to the festival",
-    marquee: ["Return to the source", "Libeliče", "August 13–15 2027", "Join the family"],
   },
   sl: {
     dateline: "13–15 avgust",
@@ -231,7 +233,7 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
         paragraphs: [
           "Festival se najlepš doživi skop s kolegi med plemenom, s šotorom na travniko, kerga lahko zaston vržejo vsi s festivalsko karto.",
         ],
-        note: "Rentaš si lahko tut endemitski šotor za doplačilo. Število je omejeno, zato ne predovgo študerat, a si ga boš dodav v košarico.",
+        note: "Rentaš si lahko tut endemitski šotor za doplačilo. Število je omejeno, zato ne predovgo študerat.",
       },
       {
         title: "Hoteli in apartmaji",
@@ -292,12 +294,14 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     nightWord: "Dve noči. Spanje podnev.",
     nightSub: ["Plac za kampiranje je vključen v vsaki karti.", "Šotor prneseš sam al pa ga najameš pr nas."],
     galleryAll: "Vse slike",
+    galleryDay: "Slike pa posnetki podnev",
+    galleryNight: "Slike pa posnetki ponoč",
     galleryClose: "Zapri",
     galleryPrevious: "Prejšna slika",
     galleryNext: "Nasledna slika",
     nav: [
       { id: "about", label: "Zgodba" },
-      { id: "impressions", label: "Utrinki" },
+      { id: "impressions", label: "Film" },
       { id: "lineup", label: "Line up" },
       { id: "tickets", label: "Karte" },
       { id: "map", label: "Plac" },
@@ -307,6 +311,5 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     soundOn: "Zvok ofnan",
     soundOff: "Zvok ugasnen",
     back: "Nazaj na festival",
-    marquee: ["Koroška gruda te spt kliče", "Libeliče", "13–15 avgust 2027", "Ne postit familije zadi"],
   },
 };
