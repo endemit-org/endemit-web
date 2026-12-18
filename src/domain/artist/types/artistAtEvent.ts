@@ -6,4 +6,8 @@ export type ArtistAtEvent = Artist & {
   duration: number;
   stage: string | null;
   soundcloudUrl: string | null;
+  /** True when the event supplies its own artwork for this artist. */
+  hasImageOverride: boolean;
+  /** Intrinsic size of `image`, so mixed-ratio artwork can render uncropped. */
+  imageDimensions: { width: number; height: number } | null;
 };

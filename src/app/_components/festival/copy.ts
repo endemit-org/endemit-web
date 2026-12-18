@@ -16,12 +16,17 @@ export type FestivalCopy = {
   aboutTitle: string;
   about: string[];
   motto: string[];
-  filmTitle: string;
   filmCta: string;
   filmClose: string;
-  vibeTitle: string;
+  reelPrev: string;
+  reelNext: string;
+  clipOpen: string;
+  clipClose: string;
   lineupTitle: string;
   lineup: string;
+  lineupClaim: string;
+  lineupPast: string;
+  lineupPastHint: string;
   lineupSoon: string;
   timelineTitle: string;
   timelineNow: string;
@@ -49,6 +54,8 @@ export type FestivalCopy = {
   nightWord: string;
   nightSub: [string, string];
   galleryAll: string;
+  galleryDay: string;
+  galleryNight: string;
   galleryClose: string;
   galleryPrevious: string;
   galleryNext: string;
@@ -57,7 +64,6 @@ export type FestivalCopy = {
   soundOn: string;
   soundOff: string;
   back: string;
-  marquee: string[];
 };
 
 export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
@@ -68,28 +74,33 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     tagline: "The annual Assumption of the Tribe",
     cta: "Get tickets",
     scroll: "Descend",
-    aboutTitle: "Don't forget to go home",
+    aboutTitle: "Return to the source",
     about: [
       "The annual Asumption of the Tribe is a gathering our founding Carinthian fathers held over a decade ago, in Libeliče, by the Drava River. The vast mass which cuts deep into the old forests, created an unforgiving terrain that has shaped us and made us act on a hardwired impulse to keep returning back home.",
       "We grew up with this place as much as it grew up with us, and the flow we've created along the way grows stronger each year.",
       "Here, we move with full assertiveness amid the wilderness we tamed with the precision of sound and the thoroughness of experience. Here the music lines up perfectly in tune with the setting and state of our mind. This is our sanctuary, this is where we disconnect from the world and restore our feeling of belonging.",
     ],
     motto: ["Join the family.", "Don't forget to go home."],
-    filmTitle: "Moments from 2026",
     filmCta: "Watch the film",
     filmClose: "Close film",
-    vibeTitle: "Three days by the river",
+    reelPrev: "Previous photos",
+    reelNext: "More photos",
+    clipOpen: "Open the video",
+    clipClose: "Close",
     lineupTitle: "Line up",
-    lineupSoon: "Revealing soon",
-    lineup: "Endemit artists, guest artists to be announced soon",
+    lineupSoon: "Coming soon",
+    lineup: "This is the 13th festival, in the making since 2013. Artists of the Endemit tribe, home and from abroad. Names announced soon.",
+    lineupClaim: "No names. You know why you come.",
+    lineupPast: "Who played before",
+    lineupPastHint: "Line up",
     timelineTitle: "Ticket releases",
     timelineNow: "On sale now",
     timelineDone: "Sold out",
     ticketsTitle: "Tickets",
-    ticketsIntro: "Blind tickets. No line up yet, just the place, the sound and the family. The more of you come together, the less each one pays.",
+    ticketsIntro: "Tickets for the family. The first round runs on trust. By now you know every detail is taken care of, from the place and the lights to the sound and a line up that hits home. The more of you come together, the less it costs each of you.",
     mapTitle: "The grounds",
     mapIntro: "The map with a timetable is put up at the festival grounds, so you can enjoy the experience offline.",
-    mapNote: "This map is from last year. This year's comes out in the month before the festival.",
+    mapNote: "This map is from last year. This year's comes out about a month before the festival.",
     mapOpen: "Open the map",
     mapClose: "Close the map",
     infoTitle: "Good to know",
@@ -100,7 +111,7 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
         paragraphs: [
           "The festival is best experienced in a community setting. Camp is located within the festival grounds, free of charge for all festival ticket holders.",
         ],
-        note: "Limited number of tents can be rented for an additional fee. You can check the availability and add this service to your cart when purchasing the ticket.",
+        note: "You can rent a tent for an additional fee. Availability is limited, so don’t wait too long.",
       },
       {
         title: "Hotel & apartments",
@@ -161,12 +172,14 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     nightWord: "Two nights. Sleep by day.",
     nightSub: ["Every ticket includes a camping spot.", "Bring your own tent or rent one from us."],
     galleryAll: "All photos",
+    galleryDay: "Daytime photos and clips",
+    galleryNight: "Nighttime photos and clips",
     galleryClose: "Close",
     galleryPrevious: "Previous photo",
     galleryNext: "Next photo",
     nav: [
       { id: "about", label: "About" },
-      { id: "impressions", label: "Moments" },
+      { id: "impressions", label: "Film" },
       { id: "lineup", label: "Line up" },
       { id: "tickets", label: "Tickets" },
       { id: "map", label: "Map" },
@@ -176,7 +189,6 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     soundOn: "Sound on",
     soundOff: "Sound off",
     back: "Back to the festival",
-    marquee: ["Don't forget to go home", "Libeliče", "August 13–15 2027", "Join the family"],
   },
   sl: {
     dateline: "13–15 avgust",
@@ -185,30 +197,35 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     tagline: "Tradicionalni vnebohod endemitskega plemena",
     cta: "Po karte",
     scroll: "Sposti se",
-    aboutTitle: "Ne pozabi jt domo",
+    aboutTitle: "Koroška gruda te spt kliče",
     about: [
       "Tradicionalni vnebohod endemitskega plemena je srečanje, kero je pognavo korenine pred več ko desetletjem, ko so se koroške starešine prvič naselile v Libeličah. Ob Dravi, kera je zasekava v jedro pradavnih drv in ustvarva teren, ko nam je vbiv koroško trmo v bučo in nam privzgojiv impulz, da se zmerm vračamo domo.",
       "S ttim placom smo gr zrasli tko pa je on zrasto z nami. Tole je tok, ko smo ga pognali po dolini, vsako leto močnejši in zmerm bol teče po špuri, ko smo jo nastajli s kalibracijo zvoka in globino samorastniške izkušne.",
     ],
     motto: ["Ne postit familije zadi.", "Ne pozabi jt domo."],
-    filmTitle: "Utrinki iz 2026",
     filmCta: "Pogli film",
     filmClose: "Zapri film",
-    vibeTitle: "Tri dni ob Dravi",
+    reelPrev: "Prejšne slike",
+    reelNext: "Več slik",
+    clipOpen: "Povečaj video",
+    clipClose: "Zapri",
     lineupTitle: "Line up",
-    lineupSoon: "Razkrijemo kmalo",
-    lineup: "Artisti endemitskega plemena, kundije s tujine napovemo kmalo",
+    lineupSoon: "Pride čez mavo",
+    lineup: "Tole je že 13. festival, pripravlamo ga od 2013. Kundiji endemitskega plemena, domači pa tuji. Imena napovemo kmalo.",
+    lineupClaim: "Blind. Veš zaka prideš.",
+    lineupPast: "Kdo je rolo prejšna leta",
+    lineupPastHint: "Line up",
     timelineTitle: "Runde kart",
     timelineNow: "Zj na volo",
     timelineDone: "Razprodano",
     ticketsTitle: "Karte",
-    ticketsIntro: "Karte na slepo. Line upa še ni, sam plac, zvok pa familija. Več ko vas pride skop, mn plača vsak.",
+    ticketsIntro: "Karte za familijo. S prvo rundo gremo na zaupanje. Tko vsako leto veš, da bo poskrbelno za vsak detajl, od placa, lučk, sounda, lajnupa ko te bo sezu. Več ko vas pride skop, manj bo vsakega seknavo po denarnci.",
     mapTitle: "Plac",
     mapIntro: "Mapa z urnikom bo obešena v vidnem poljo, zato ne rabiš skoz gledat v telefon.",
-    mapNote: "Tale mapa je od lani. Letošna pride v meseco pred festivalom.",
+    mapNote: "Tta mapa je od lani. Letošna pride kak mesec pred festivalom.",
     mapOpen: "Ofni mapo",
     mapClose: "Zapri mapo",
-    infoTitle: "Dobro je vedet",
+    infoTitle: "Fajn je vedet",
     infoMore: "Vse praktične info",
     stay: [
       {
@@ -216,7 +233,7 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
         paragraphs: [
           "Festival se najlepš doživi skop s kolegi med plemenom, s šotorom na travniko, kerga lahko zaston vržejo vsi s festivalsko karto.",
         ],
-        note: "Rentaš si lahko tut endemitski šotor za doplačilo. Število je omejeno, zato ne predovgo študerat, a si ga boš dodav v košarico.",
+        note: "Rentaš si lahko tut endemitski šotor za doplačilo. Število je omejeno, zato ne predovgo študerat.",
       },
       {
         title: "Hoteli in apartmaji",
@@ -275,14 +292,16 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     home: "Endemit",
     allEvents: "Vsi Endemit eventi",
     nightWord: "Dve noči. Spanje podnev.",
-    nightSub: ["Plac za kampiranje je v vsaki karti.", "Šotor prneseš sam al pa ga najameš pr nas."],
+    nightSub: ["Plac za kampiranje je vključen v vsaki karti.", "Šotor prneseš sam al pa ga najameš pr nas."],
     galleryAll: "Vse slike",
+    galleryDay: "Slike pa posnetki podnev",
+    galleryNight: "Slike pa posnetki ponoč",
     galleryClose: "Zapri",
     galleryPrevious: "Prejšna slika",
     galleryNext: "Nasledna slika",
     nav: [
       { id: "about", label: "Zgodba" },
-      { id: "impressions", label: "Utrinki" },
+      { id: "impressions", label: "Film" },
       { id: "lineup", label: "Line up" },
       { id: "tickets", label: "Karte" },
       { id: "map", label: "Plac" },
@@ -292,6 +311,5 @@ export const festivalCopy: Record<FestivalLocale, FestivalCopy> = {
     soundOn: "Zvok ofnan",
     soundOff: "Zvok ugasnen",
     back: "Nazaj na festival",
-    marquee: ["Ne pozabi jt domo", "Libeliče", "13–15 avgust 2027", "Ne postit familije zadi"],
   },
 };

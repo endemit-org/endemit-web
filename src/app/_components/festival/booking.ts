@@ -16,7 +16,15 @@ export type Booking = {
   topup: string | null;
 };
 
-export const EMPTY_BOOKING: Booking = { pass: "weekend", people: 2, tents: 0, bus: 0, topup: null };
+/**
+ * Tent rental and bus seats are announced but not sold yet: the builder shows
+ * them with "info coming soon" and no order can carry them. Set to true once
+ * their details and prices are fixed.
+ */
+export const EXTRAS_ON_SALE: boolean = false;
+
+/** A new order starts with the smallest wallet top up chosen; "later" is one tap away. */
+export const EMPTY_BOOKING: Booking = { pass: "weekend", people: 2, tents: 0, bus: 0, topup: "topup-20" };
 
 export type BookingLine = { offer: FestivalOffer; quantity: number };
 
@@ -62,10 +70,14 @@ export function bookingLines(offers: FestivalOffer[], booking: Booking): Booking
     const offer = key ? byKey.get(key) : undefined;
     if (offer && quantity > 0) lines.push({ offer, quantity });
   };
-  add("tent", booking.tents);
-  // The bus runs for the weekend only.
-  if (!day) add("bus", booking.bus);
-  add(booking.topup, 1);
+  // Tents and the bus go with a whole weekend only.
+  if (EXTRAS_ON_SALE && !day) {
+    add("tent", booking.tents);
+    add("bus", booking.bus);
+  }
+  // The default top up must not reach an order while its product is missing.
+  const topup = booking.topup ? byKey.get(booking.topup) : undefined;
+  if (topup && (topup.product || topup.sellable)) add(booking.topup, 1);
   return lines;
 }
 
@@ -82,8 +94,8 @@ export function normalizeBooking(value: unknown): Booking {
   return {
     pass: PASSES.includes(raw.pass as Pass) ? (raw.pass as Pass) : "weekend",
     people,
-    tents: clamp(raw.tents, 0, people, 0),
-    bus: clamp(raw.bus, 0, people, 0),
+    tents: EXTRAS_ON_SALE ? clamp(raw.tents, 0, people, 0) : 0,
+    bus: EXTRAS_ON_SALE ? clamp(raw.bus, 0, people, 0) : 0,
     topup: typeof raw.topup === "string" && /^topup-\d+$/.test(raw.topup) ? raw.topup : null,
   };
 }

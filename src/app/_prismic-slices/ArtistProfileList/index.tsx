@@ -98,6 +98,8 @@ const ArtistProfileList: FC<{
         start_time: null,
         end_time: null,
         duration: 0,
+        hasImageOverride: Boolean(item.image_override?.url),
+        imageDimensions: null,
         stage: null,
         soundcloudUrl: item.soundcloud_url || null,
       };

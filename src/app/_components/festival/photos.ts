@@ -4,6 +4,11 @@ const photo = (slug: string, w: number, h: number): FestivalPhoto => ({ slug, w,
 
 /** Every photograph on the gallery wall, in wall order. Sizes are the full files. */
 export const GALLERY: FestivalPhoto[] = [
+  photo("air-meadow", 1600, 1200),
+  photo("air-river", 1280, 960),
+  photo("air-dome", 1280, 645),
+  photo("air-dusk", 1280, 959),
+  photo("air-camp", 1280, 960),
   photo("smoke-dance-2", 1280, 853),
   photo("blue-beam", 853, 1280),
   photo("river", 1024, 768),
@@ -62,6 +67,12 @@ export function findPhoto(slug: string): FestivalPhoto {
   if (!found) throw new Error(`Unknown festival photo: ${slug}`);
   return found;
 }
+
+/**
+ * The place from the air, shown right under the hero: the first is the large
+ * opening picture, the rest sit in a row beneath it.
+ */
+export const AERIAL = ["air-meadow", "air-river", "air-dome", "air-dusk", "air-camp"].map(findPhoto);
 
 /** The grounds, the river and the woods around them. */
 export const PLACE = ["river", "fog-tree", "drava-meadow", "hall", "lantern-path", "drava-bank", "meadow-dome", "dome-frame", "sign-meadow"].map(findPhoto);

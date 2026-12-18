@@ -20,6 +20,8 @@ import ArtistList from "@/app/_components/artist/ArtistList";
 import { buildOpenGraphImages, buildOpenGraphObject } from "@/lib/util/seo";
 import SliceDisplay from "@/app/_components/content/SliceDisplay";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import ArtistEventPortraits from "@/app/_components/artist/ArtistEventPortraits";
+import { buildArtistEventPortraits } from "@/domain/artist/operations/buildArtistEventPortraits";
 
 // Static until next deploy - no ISR
 export const revalidate = false;
@@ -102,8 +104,15 @@ export default async function ArtistPage({
       })
     : null;
 
+  // With artwork from two or more events the events move into the portrait
+  // strip, which then lists every event; otherwise they stay in the grid.
+  const eventPortraits = buildArtistEventPortraits(artist, relatedEvents ?? []);
+  const showEventPortraits =
+    eventPortraits.filter(portrait => portrait.isPortrait).length > 1;
+
   const showRelatedPodcasts = relatedPodcasts && relatedPodcasts?.length > 0;
-  const showRelatedEvents = relatedEvents && relatedEvents?.length > 0;
+  const showRelatedEvents =
+    !showEventPortraits && relatedEvents && relatedEvents?.length > 0;
 
   return (
     <>
@@ -130,6 +139,9 @@ export default async function ArtistPage({
               : {}
           }
         ></div>
+        {showEventPortraits && (
+          <ArtistEventPortraits name={artist.name} portraits={eventPortraits} />
+        )}
         {artist.slices && artist.slices.length > 0 && (
           <>
             <Spacer size={"large"} />
@@ -180,9 +192,7 @@ export default async function ArtistPage({
         {relatedArtists && (
           <>
             <Spacer size={"small"} />
-            <h2 className={"text-3xl text-neutral-200"}>
-              {t("exploreOther")}
-            </h2>
+            <h2 className={"text-3xl text-neutral-200"}>{t("exploreOther")}</h2>
             <ArtistList artists={relatedArtists} />
           </>
         )}

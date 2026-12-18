@@ -4,6 +4,7 @@ import Festival from "@/app/_components/festival/Festival";
 import { festivalCopy, type FestivalLocale } from "@/app/_components/festival/copy";
 import { loadFestival } from "@/app/_components/festival/data";
 import { fetchFooterFromCms } from "@/domain/cms/operations/fetchFooterFromCms";
+import { redirect } from "@/i18n/navigation";
 import packageJson from "@/package.json";
 
 type PageProps = { params: Promise<{ locale: string }> };
@@ -28,6 +29,8 @@ export default async function FestivalPage({ params }: PageProps) {
   const locale = toLocale((await params).locale);
   setRequestLocale(locale);
   const [data, footer] = await Promise.all([loadFestival(locale), fetchFooterFromCms(locale).catch(() => null)]);
+  // Hidden event: a temporary redirect home, so the address works again at launch.
+  if (!data.isPublic) redirect({ href: "/", locale });
   // The same legal line and links as the site footer, edited in Prismic.
   const legal = footer
     ? {

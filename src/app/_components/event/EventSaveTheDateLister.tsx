@@ -1,6 +1,7 @@
 import EventSaveTheDate from "@/app/_components/event/EventSaveTheDate";
 import React from "react";
 import { useTranslations } from "next-intl";
+import clsx from "clsx";
 
 type SaveTheDateItem = {
   title?: string;
@@ -11,15 +12,19 @@ type SaveTheDateItem = {
 
 export default function EventSaveTheDateLister({
   saveTheDateItems,
+  className,
 }: {
   saveTheDateItems?: SaveTheDateItem[];
+  /** Placement in a parent layout, such as a grid column span. */
+  className?: string;
 }) {
   const t = useTranslations("events");
   return (
     <div
-      className={
-        "relative overflow-hidden border-8 border-neutral-950 @container "
-      }
+      className={clsx(
+        "relative overflow-hidden border-8 border-neutral-950 @container",
+        className
+      )}
     >
       <div className={" w-full h-full max-sm:py-10"}>
         <div

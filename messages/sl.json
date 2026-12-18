@@ -152,7 +152,16 @@
     "liveNow": "ZDEJ V ŽIVO",
     "timeUntilPrefix": "čez",
     "breadcrumb": "Artisti",
-    "moreAbout": "Več o {name}"
+    "moreAbout": "Več o {name}",
+    "portraits": {
+      "title": "{name} skoz evente",
+      "summary": "{count, plural, one {# event} two {# eventa} few {# eventi} other {# eventov}}",
+      "upcoming": "Kmalo",
+      "billedAs": "Na lineupu kot {name}",
+      "alt": "{name}, artwork za {event}",
+      "previous": "Nazaj",
+      "next": "Naprej"
+    }
   },
   "venues": {
     "eventsHostedAt": "{name} eventi ",

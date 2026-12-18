@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
@@ -7,7 +8,10 @@ import AutoLoginOnSuccess from "@/app/_components/checkout/AutoLoginOnSuccess";
 import BoilDefs from "@/app/_components/festival/BoilDefs";
 import Ridge from "@/app/_components/festival/Ridge";
 import ClearFestivalBooking from "@/app/_components/festival/ClearFestivalBooking";
-import type { FestivalLocale } from "@/app/_components/festival/copy";
+import { festivalCopy, type FestivalLocale } from "@/app/_components/festival/copy";
+import { fetchFestivalStart } from "@/app/_components/festival/data";
+import DomeMark from "@/app/_components/festival/DomeMark";
+import FestivalCountdown from "@/app/_components/festival/FestivalCountdown";
 import styles from "@/app/_components/festival/festival.module.css";
 import EndemitLogo from "@/app/_components/icon/EndemitLogo";
 import { getPaidOrderForSession } from "@/domain/order/operations/getPaidOrderForSession";
@@ -39,6 +43,7 @@ const BUS_UID = "endemit-festival-2027-bus-ljubljana";
 const text = {
   en: {
     title: "See you in Libeliče",
+    paidTag: "Paid",
     paid: (id: string) => `Order ${id} is paid.`,
     confirmation: "The confirmation went to",
     weekend: "Whole weekend",
@@ -61,11 +66,12 @@ const text = {
   },
   sl: {
     title: "Vidmo se v Libeličah",
+    paidTag: "Plačano",
     paid: (id: string) => `Naročilo ${id} je plačano.`,
     confirmation: "Potrditev je šla na",
     weekend: "Cel vikend",
     evening: "En večer",
-    tickets: "Karte pridejo na email v parih minutah, vsaka s svojo QR kodo. Kampiranje je zraven.",
+    tickets: "Karte pridejo na email v parih minutah, vsaka s svojo QR kodo. Kampiranje je vključeno.",
     eveningNote: "En vstop, petek al sobota.",
     holders: "Imetniki",
     tent: "Najem šotora",
@@ -83,14 +89,34 @@ const text = {
   },
 } as const;
 
-/** Sample order lines for the development preview. */
-const SAMPLE_ITEMS = [
-  { uid: "endemit-festival-2027-duo-ticket", quantity: 1, price: 160 },
-  { uid: TENT_UID, quantity: 1, price: 30 },
-  { uid: BUS_UID, quantity: 2, price: 15 },
-  { uid: "endemit-festival-2027-top-up-50", quantity: 1, price: 50, walletTopupReward: 6, category: ProductCategory.CURRENCIES },
-  { uid: DONATION_UID, quantity: 5, price: 1 },
-];
+/**
+ * Sample orders for the development preview, by address:
+ * /festival/checkout/success/preview, preview-solo, preview-evening, preview-topup.
+ */
+const SAMPLE_ORDERS: Record<string, { items: object[]; holders: string[] }> = {
+  preview: {
+    items: [
+      { uid: "endemit-festival-2027-duo-ticket", quantity: 1, price: 160 },
+      { uid: TENT_UID, quantity: 1, price: 30 },
+      { uid: BUS_UID, quantity: 2, price: 15 },
+      { uid: "endemit-festival-2027-top-up-50", quantity: 1, price: 50, walletTopupReward: 6, category: ProductCategory.CURRENCIES },
+      { uid: DONATION_UID, quantity: 5, price: 1 },
+    ],
+    holders: ["Ana Novak", "Bor Kos"],
+  },
+  "preview-solo": { items: [{ uid: "endemit-festival-2027-single-ticket", quantity: 1, price: 85 }], holders: ["Ana Novak"] },
+  "preview-evening": { items: [{ uid: EVENING_UID, quantity: 1, price: 60 }], holders: ["Ana Novak"] },
+  "preview-topup": {
+    items: [{ uid: "endemit-festival-2027-top-up-20", quantity: 1, price: 20, walletTopupReward: 2, category: ProductCategory.CURRENCIES }],
+    holders: [],
+  },
+};
+
+/** [x, y, drift]: fireflies rise off the camp at the foot of the page. */
+const FIREFLIES = [["9%", "9rem", "22px"], ["24%", "6rem", "-18px"], ["38%", "10rem", "14px"], ["52%", "7rem", "-24px"], ["66%", "11rem", "20px"], ["79%", "6rem", "-12px"], ["90%", "9rem", "16px"], ["47%", "13rem", "-8px"]] as const;
+/** [x, y] */
+const STARS = [["6%", "9%"], ["17%", "31%"], ["29%", "5%"], ["41%", "22%"], ["55%", "11%"], ["63%", "37%"], ["72%", "7%"], ["84%", "26%"], ["93%", "14%"], ["77%", "52%"], ["12%", "58%"], ["90%", "66%"]] as const;
+const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 
 type Row = { title: string; amount: string; note: string; extra?: string };
 
@@ -99,12 +125,17 @@ export default async function FestivalSuccessPage({ params }: PageProps) {
   const locale: FestivalLocale = rawLocale === "en" ? "en" : "sl";
   setRequestLocale(locale);
   const t = text[locale];
+  const copy = festivalCopy[locale];
 
-  // Local development only: /festival/checkout/success/preview shows a sample order.
-  const preview = process.env.NODE_ENV === "development" && sessionId === "preview";
-  const paid = preview || !sessionId ? null : await getPaidOrderForSession(sessionId).catch(() => null);
+  // Local development only: the preview addresses show sample orders.
+  const sample = process.env.NODE_ENV === "development" ? SAMPLE_ORDERS[sessionId] : undefined;
+  const preview = sample !== undefined;
+  const [paid, startsAt] = await Promise.all([
+    preview || !sessionId ? null : getPaidOrderForSession(sessionId).catch(() => null),
+    fetchFestivalStart(),
+  ]);
   if (!paid && !preview) notFound();
-  const order = paid ?? { id: "FEST-PREVIEW", email: "ana@example.com", userId: null, totalAmount: 0, items: SAMPLE_ITEMS };
+  const order = paid ?? { id: "FEST-PREVIEW", email: "ana@example.com", userId: null, totalAmount: 0, items: sample?.items ?? [] };
 
   const items = (order.items ?? []) as unknown as ProductInOrder[];
   const count = (match: (item: ProductInOrder) => number) => items.reduce((sum, item) => sum + match(item), 0);
@@ -116,7 +147,7 @@ export default async function FestivalSuccessPage({ params }: PageProps) {
   // The donation product is sold in units of one euro.
   const donation = count(item => (item.uid === DONATION_UID ? item.quantity * item.price : 0));
 
-  const holders = paid ? (transformTicketsFromOrder(paid) ?? []).flatMap(ticket => ticket.metadata?.ticketholders ?? []) : ["Ana Novak", "Bor Kos"];
+  const holders = paid ? (transformTicketsFromOrder(paid) ?? []).flatMap(ticket => ticket.metadata?.ticketholders ?? []) : (sample?.holders ?? []);
   const holderLine = holders.length ? `${t.holders}: ${holders.join(", ")}.` : undefined;
 
   const rows: Row[] = [];
@@ -138,6 +169,14 @@ export default async function FestivalSuccessPage({ params }: PageProps) {
           contents={items.map(item => ({ id: item.uid, quantity: item.quantity, unitPrice: item.paidPrice ?? item.price, name: item.name, category: item.category }))}
         />
       ) : null}
+      <div className={styles.thanksSky} aria-hidden>
+        {STARS.map(([x, y], i) => (
+          <span key={`star-${i}`} className={styles.thanksStar} style={css({ "--x": x, "--y": y, "--i": i })} />
+        ))}
+        {FIREFLIES.map(([x, y, drift], i) => (
+          <span key={`firefly-${i}`} className={styles.firefly} style={css({ "--x": x, "--y": y, "--drift": drift, "--i": i })} />
+        ))}
+      </div>
       <div className={styles.inner}>
         <div className={styles.pageHead}>
           <Link href="/festival" className={styles.footLogo} aria-label="Endemit festival">
@@ -148,6 +187,14 @@ export default async function FestivalSuccessPage({ params }: PageProps) {
           </Link>
         </div>
 
+        {/* The first thing read: it went through. The ring and the tick draw themselves. */}
+        <p className={styles.thanksPaid}>
+          <svg className={styles.boilSmall} viewBox="0 0 48 48" fill="none" aria-hidden>
+            <path className={styles.thanksPaidRing} pathLength={1} d="M24 4.5C35 3.5 44 12 43.5 24.5 43 36 34.5 44 23.5 43.5 12 43 4 34.5 4.5 23.5 5 13 12.5 5.5 24 4.5Z" />
+            <path className={styles.thanksPaidTick} pathLength={1} d="M14 25.5 21 32.5 35 16" />
+          </svg>
+          {t.paidTag}
+        </p>
         <h1 className={`${styles.display} ${styles.pageTitle} ${styles.boil}`}>{t.title}</h1>
         <p className={styles.thanksLede}>
           {t.paid(`#${order.id}`)}
@@ -159,9 +206,14 @@ export default async function FestivalSuccessPage({ params }: PageProps) {
           ) : null}
         </p>
 
-        <ul className={styles.thanks}>
-          {rows.map(row => (
-            <li key={row.title}>
+        <div className={styles.thanksLayout}>
+          <aside className={styles.thanksAside}>
+            <DomeMark className={styles.thanksDome} />
+            <FestivalCountdown startsAt={startsAt} locale={locale} dateLine={`${copy.dateline} ${copy.year} · ${copy.place}`} />
+          </aside>
+          <ul className={styles.thanks}>
+          {rows.map((row, i) => (
+            <li key={row.title} style={css({ "--i": i + 3 })}>
               <h2>
                 {row.title}
                 {row.amount ? <b>{row.amount}</b> : null}
@@ -170,7 +222,8 @@ export default async function FestivalSuccessPage({ params }: PageProps) {
               {row.extra ? <p className={styles.thanksExtra}>{row.extra}</p> : null}
             </li>
           ))}
-        </ul>
+          </ul>
+        </div>
 
         <div className={styles.thanksActions}>
           <Link href={`/profile/orders/${order.id}`} className={`${styles.tag} ${styles.tagSolid}`}>
@@ -185,7 +238,9 @@ export default async function FestivalSuccessPage({ params }: PageProps) {
       {/* The camp is waiting. */}
       <div className={styles.thanksCamp} aria-hidden>
         <img className={styles.thanksTent} src={`${ART}/tent-1-520.webp`} width={520} height={370} alt="" style={{ left: "6%", width: "min(34vw, 300px)" }} />
-        <img className={styles.imp} src={`${ART}/sprite-2-160.webp`} width={160} height={230} alt="" style={{ left: "44%", width: "min(7vw, 54px)", bottom: 6 }} />
+        {/* Two wide-eyed ones keeping each other company, bobbing out of step. */}
+        <img className={styles.imp} src={`${ART}/sprite-6-160.webp`} width={160} height={224} alt="" style={css({ left: "46%", width: "min(8vw, 58px)", bottom: 6, "--i": 0 })} />
+        <img className={styles.imp} src={`${ART}/sprite-1-160.webp`} width={160} height={224} alt="" style={css({ left: "54%", width: "min(6vw, 44px)", bottom: 4, "--i": 2 })} />
         <img className={styles.thanksTent} src={`${ART}/tent-3-520.webp`} width={520} height={277} alt="" style={{ right: "4%", width: "min(30vw, 260px)" }} />
         <Ridge />
       </div>

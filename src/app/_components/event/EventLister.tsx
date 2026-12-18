@@ -135,7 +135,16 @@ async function EventListContent({
               </React.Fragment>
             ))}
         {showSaveTheDate && (
-          <EventSaveTheDateLister saveTheDateItems={saveTheDateItems} />
+          // The dates lay themselves out by their own width (container
+          // queries), so they need the width to do it: after an even number
+          // of posters they would sit alone in half a row, stacked in one
+          // tall column beside an empty cell. There they take the whole row;
+          // after an odd number they fill the cell left next to the last
+          // poster.
+          <EventSaveTheDateLister
+            saveTheDateItems={saveTheDateItems}
+            className={clsx(filteredEvents.length % 2 === 0 && "sm:col-span-2")}
+          />
         )}
         {showFiller && (
           <div className={"max-sm:hidden relative overflow-hidden"}>

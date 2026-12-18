@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./festival.module.css";
 
 /**
@@ -32,37 +32,16 @@ export function SceneMotion({ rootId }: { rootId: string }) {
     const visible = new Set<HTMLElement>();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // Scroll speed bends the page: --v is the eased velocity (-1..1), --va its
-    // size. With a mouse and a capable machine it also drives a displacement
-    // filter, switched on only while the page is actually moving.
-    const warp = lite || !window.matchMedia("(hover: hover) and (pointer: fine)").matches ? null : root.querySelector("#fest-warp feDisplacementMap");
-    let lastY = window.scrollY;
-    let velocity = 0;
-
     let frame = 0;
     const update = () => {
       frame = 0;
       const height = window.innerHeight;
-      const y = window.scrollY;
-      const target = Math.max(-1, Math.min(1, (y - lastY) / 45));
-      lastY = y;
-      velocity += (target - velocity) * 0.3;
-      if (Math.abs(velocity) < 0.004) velocity = 0;
       for (const scene of visible) {
         const rect = scene.getBoundingClientRect();
         const centre = rect.top + rect.height / 2;
         const progress = (height / 2 - centre) / (height / 2 + rect.height / 2);
         scene.style.setProperty("--p", Math.max(-1, Math.min(1, progress)).toFixed(4));
-        scene.style.setProperty("--v", velocity.toFixed(3));
-        scene.style.setProperty("--va", Math.abs(velocity).toFixed(3));
       }
-      if (warp) {
-        const warping = Math.abs(velocity) > 0.03;
-        warp.setAttribute("scale", (Math.abs(velocity) * 30).toFixed(1));
-        if ((root.dataset.warping === "true") !== warping) root.dataset.warping = String(warping);
-      }
-      // Keep drawing until the bend has eased back to rest.
-      if (velocity !== 0) frame = requestAnimationFrame(update);
     };
     const schedule = () => {
       if (!frame && !reduced) frame = requestAnimationFrame(update);
@@ -74,11 +53,7 @@ export function SceneMotion({ rootId }: { rootId: string }) {
           const scene = entry.target as HTMLElement;
           scene.dataset.inview = String(entry.isIntersecting);
           if (entry.isIntersecting) visible.add(scene);
-          else {
-            visible.delete(scene);
-            scene.style.setProperty("--v", "0");
-            scene.style.setProperty("--va", "0");
-          }
+          else visible.delete(scene);
         }
         schedule();
       },
@@ -100,7 +75,7 @@ export function SceneMotion({ rootId }: { rootId: string }) {
 }
 
 /** Silent looping clip. Loads and plays only while on screen. */
-export function LoopVideo({ src, poster, label }: { src: string; poster: string; label: string }) {
+export function LoopVideo({ src, poster, label, playOnMobile = true }: { src: string; poster: string; label: string; playOnMobile?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -129,12 +104,23 @@ export function LoopVideo({ src, poster, label }: { src: string; poster: string;
       },
       { rootMargin: "20% 0px" }
     );
-    observer.observe(video);
+    const mobile = window.matchMedia("(max-width: 700px)");
+    const updatePlayback = () => {
+      if (!playOnMobile && mobile.matches) {
+        observer.unobserve(video);
+        video.pause();
+      } else {
+        observer.observe(video);
+      }
+    };
+    updatePlayback();
+    if (!playOnMobile) mobile.addEventListener("change", updatePlayback);
     return () => {
+      mobile.removeEventListener("change", updatePlayback);
       still.disconnect();
       observer.disconnect();
     };
-  }, [src, poster]);
+  }, [src, poster, playOnMobile]);
 
   return <video ref={ref} muted loop playsInline preload="none" aria-label={label} />;
 }
@@ -148,6 +134,70 @@ function useDialog() {
   };
   const close = () => ref.current?.close();
   return { ref, open, show, close, onClose: () => setOpen(false) };
+}
+
+/**
+ * A sideways strip of pictures. Touch screens swipe it; with a mouse nothing
+ * says it moves, so arrows step it there. An arrow fades at its end of the strip.
+ */
+export function Reel({ children, prevLabel, nextLabel }: { children: ReactNode; prevLabel: string; nextLabel: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+
+  useEffect(() => {
+    const strip = ref.current;
+    if (!strip) return;
+    const measure = () => setEdge({ start: strip.scrollLeft < 8, end: strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8 });
+    measure();
+    strip.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      strip.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  const step = (direction: 1 | -1) => {
+    const strip = ref.current;
+    if (!strip) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    strip.scrollBy({ left: direction * strip.clientWidth * 0.7, behavior: smooth ? "smooth" : "auto" });
+  };
+
+  return (
+    <div className={styles.reelWrap}>
+      <div ref={ref} className={styles.reel}>
+        {children}
+      </div>
+      <button type="button" className={styles.reelArrow} data-side="prev" onClick={() => step(-1)} disabled={edge.start} aria-label={prevLabel}>
+        ←
+      </button>
+      <button type="button" className={styles.reelArrow} data-side="next" onClick={() => step(1)} disabled={edge.end} aria-label={nextLabel}>
+        →
+      </button>
+    </div>
+  );
+}
+
+/** A silent clip in the collage. A tap opens it large, still silent and looping, with controls. */
+export function ClipPlayer({ src, poster, openLabel, closeLabel }: { src: string; poster: string; openLabel: string; closeLabel: string }) {
+  const dialog = useDialog();
+  return (
+    <>
+      <button type="button" onClick={dialog.show} aria-label={openLabel}>
+        <LoopVideo src={src} poster={poster} label="" playOnMobile={false} />
+      </button>
+      <dialog ref={dialog.ref} className={styles.dialog} onClose={dialog.onClose}>
+        <button type="button" className={`${styles.tag} ${styles.dialogClose}`} onClick={dialog.close}>
+          {closeLabel}
+        </button>
+        {/* A tap beside the clip closes it, as with the photographs. */}
+        <div className={styles.dialogBody} onClick={event => event.target === event.currentTarget && dialog.close()}>
+          {dialog.open && <video src={src} poster={poster} controls autoPlay muted loop playsInline />}
+        </div>
+      </dialog>
+    </>
+  );
 }
 
 export function FilmPlayer({
@@ -172,6 +222,9 @@ export function FilmPlayer({
           <svg viewBox="0 0 24 24" fill="currentColor">
             <path d="M5 3.5v17l15-8.5z" />
           </svg>
+        </span>
+        <span className={styles.filmCta} aria-hidden>
+          {playLabel}
         </span>
       </button>
       <dialog ref={dialog.ref} className={styles.dialog} onClose={dialog.onClose}>
@@ -212,7 +265,7 @@ export function MapViewer({
         <img src={`${preview}-900.webp`} srcSet={`${preview}-900.webp 900w, ${preview}-1500.webp 1500w`} sizes="(max-width: 1100px) 92vw, 1082px" alt={alt} width={width} height={height} loading="lazy" decoding="async" />
       </button>
       <dialog ref={dialog.ref} className={styles.dialog} onClose={dialog.onClose}>
-        <button type="button" className={`${styles.tag} ${styles.dialogClose}`} onClick={dialog.close}>
+        <button type="button" className={`${styles.tag} ${styles.tagSolid} ${styles.dialogClose}`} onClick={dialog.close}>
           {closeLabel}
         </button>
         <div className={styles.dialogBody}>

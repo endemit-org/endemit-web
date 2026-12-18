@@ -49,6 +49,8 @@ interface TicketContentProps {
     scanCount: number;
     qrCode: string;
     isGuestList: boolean;
+    /** What the ticket admits (whole weekend, one evening) and its colours; null for ordinary tickets. */
+    kind?: { label: string; background: string; text: string; accent: string } | null;
   };
   event: {
     uid: string;
@@ -81,6 +83,21 @@ export default function TicketContent({
   const [editedName, setEditedName] = useState(ticket.ticketHolderName);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Shown wherever the holder presents the ticket, so the door can tell a
+  // one-evening ticket from a weekend one before scanning.
+  const kindBand = ticket.kind ? (
+    <div
+      className="w-full rounded-md border-2 px-3 py-2 text-center text-2xl font-bold tracking-[0.18em]"
+      style={{
+        backgroundColor: ticket.kind.background,
+        color: ticket.kind.text,
+        borderColor: ticket.kind.accent,
+      }}
+    >
+      {ticket.kind.label}
+    </div>
+  ) : null;
 
   const hasUsableStatus = status === "VALIDATED" || status === "PENDING";
   const isUsable = hasUsableStatus && !isEventPassed;
@@ -200,6 +217,7 @@ export default function TicketContent({
             />
           </div>
         )}
+        {kindBand && <div className="relative z-10 mb-5">{kindBand}</div>}
         <div className="text-center mb-6 relative z-10">
           <h1 className="text-2xl font-bold text-neutral-100 mb-2">
             {event?.name || ticket.eventName}
@@ -245,10 +263,15 @@ export default function TicketContent({
                 shortId={ticket.shortId}
                 holderName={holderName}
                 fullscreenFooter={
-                  <LiveTicketIndicator
-                    ticketHash={ticket.ticketHash}
-                    className="text-neutral-600"
-                  />
+                  <>
+                    {kindBand && (
+                      <div className="w-full max-w-[400px]">{kindBand}</div>
+                    )}
+                    <LiveTicketIndicator
+                      ticketHash={ticket.ticketHash}
+                      className="text-neutral-600"
+                    />
+                  </>
                 }
               />
             </div>

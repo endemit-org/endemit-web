@@ -128,6 +128,11 @@ export const processFullWalletPayment = async (orderId: string) => {
           metadata: {
             productName: ticketItem.name ?? "Default",
             eventUid: eventData.uid,
+            // The product's ticket design, as on the card-paid path: without
+            // it a Wallet-paid ticket loses its look and its door label.
+            ...(typeof ticketItem.metadata?.ticketTemplate === "string" && {
+              ticketTemplate: ticketItem.metadata.ticketTemplate,
+            }),
           },
         });
       });

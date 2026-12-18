@@ -2,11 +2,15 @@ import "server-only";
 
 import { fetchEventFromCmsByUid } from "@/domain/cms/operations/fetchEventFromCms";
 import { fetchProductFromCmsByUid } from "@/domain/cms/operations/fetchProductFromCms";
+import { isEventVisible } from "@/domain/event/businessLogic";
+import type { Event } from "@/domain/event/types/event";
 import { isProductSellable } from "@/domain/product/businessLogic";
 import type { Product } from "@/domain/product/types/product";
 import type { FestivalLocale } from "./copy";
 
 export const FESTIVAL_EVENT_UID = "endemit-festival-2027";
+/** Gates open, Friday 13 August 2027 at 15:00 in Libeliče. Used when the event cannot be read. */
+const FESTIVAL_STARTS_AT = "2027-08-13T13:00:00Z";
 
 /** "ticket" is a weekend ticket, "day" a ticket for one evening. */
 export type OfferKind = "ticket" | "day" | "tent" | "bus" | "topup";
@@ -19,6 +23,8 @@ export type FestivalOffer = {
   note: string;
   /** EUR. From Prismic when the product is published, otherwise the fallback. */
   price: number;
+  /** EUR. The product's regular price while `price` is a discounted one; otherwise null. */
+  compareAtPrice: number | null;
   /** Extra Wallet tokens credited on top of a top up (the product's top-up reward). */
   bonus: number;
   /** Tickets issued by one unit (1 single, 2 duo, 4 group). */
@@ -44,18 +50,22 @@ export type FestivalData = {
   showLineup: boolean;
   /** Walk-through mode: the whole purchase can be clicked through, nothing is charged. */
   demo: boolean;
+  /** False while the festival event is hidden; the pages then send visitors home. */
+  isPublic: boolean;
 };
 
 /**
- * Ticket prices per release, in EUR. Weekend prices are confirmed. A single
- * evening is priced above half a weekend on purpose, so two evenings always
- * cost clearly more than the weekend. Day prices are a proposal.
+ * Ticket prices per release, in EUR. These are the client's proposal, not yet
+ * confirmed, and only show until the products are published in Prismic. Duo
+ * is 5 EUR less per person than solo, group 10 EUR less. One evening never
+ * costs less than half a weekend, so two evenings are never the cheaper way
+ * in; in the last release they cost exactly the same as the weekend.
  */
 const BATCHES = [
-  { key: "blind", from: "2026-11-22T23:00:00Z", until: "2027-01-31T22:59:00Z", single: 85, duo: 160, group: 300, day: 55 },
-  { key: "first", from: "2027-01-31T23:00:00Z", until: "2027-04-30T21:59:00Z", single: 95, duo: 180, group: 340, day: 60 },
-  { key: "second", from: "2027-04-30T22:00:00Z", until: "2027-07-31T21:59:00Z", single: 105, duo: 200, group: 380, day: 65 },
-  { key: "last", from: "2027-07-31T22:00:00Z", until: "2027-08-15T15:00:00Z", single: 115, duo: 220, group: 420, day: 70 },
+  { key: "blind", from: "2026-11-22T23:00:00Z", until: "2027-01-31T22:59:00Z", single: 85, duo: 160, group: 300, day: 60 },
+  { key: "first", from: "2027-01-31T23:00:00Z", until: "2027-04-30T21:59:00Z", single: 100, duo: 190, group: 360, day: 70 },
+  { key: "second", from: "2027-04-30T22:00:00Z", until: "2027-07-31T21:59:00Z", single: 120, duo: 230, group: 440, day: 70 },
+  { key: "last", from: "2027-07-31T22:00:00Z", until: "2027-08-15T15:00:00Z", single: 140, duo: 270, group: 520, day: 70 },
 ] as const;
 
 type Batch = (typeof BATCHES)[number];
@@ -105,17 +115,17 @@ const OFFER_SEEDS: OfferSeed[] = [
     // One ticket, one entry, on either evening: the holder decides on the day.
     key: "evening", kind: "day", uid: "endemit-festival-2027-evening-ticket", people: 1, fallbackPrice: batch => batch.day,
     label: { en: "One evening", sl: "En večer" },
-    note: { en: "Friday or Saturday, your pick on the day", sl: "Petek al sobota, zbereš na dan" },
+    note: { en: "Friday or Saturday, your pick on the day", sl: "Petek al sobota, zbereš ker dan" },
   },
   {
     key: "tent", kind: "tent", uid: "endemit-festival-2027-tent", fallbackPrice: () => 30,
     label: { en: "Tent rental", sl: "Najem šotora" },
-    note: { en: "Rented for the festival, set up and waiting at the camp", sl: "V najem za festival, postavlen in prpravlen v kampo" },
+    note: { en: "Rented for the festival, set up and waiting at the camp", sl: "Šotor te bo čako postavlen in prpravlen v kampo" },
   },
   {
     key: "bus", kind: "bus", uid: "endemit-festival-2027-bus-ljubljana", fallbackPrice: () => 15,
     label: { en: "Bus from Ljubljana", sl: "Bus iz Lublane" },
-    note: { en: "Ljubljana – Libeliče – Ljubljana, one return seat", sl: "Ljubljana – Libeliče – Ljubljana, en povratn sedež" },
+    note: { en: "Ljubljana – Libeliče – Ljubljana, one return seat", sl: "Ljubljana – Libeliče – Ljubljana, en povratn sedež (tja pa nazaj)" },
   },
   // Bonus tokens are a proposal: roughly 10, 12, 15 and 20 percent on top.
   ...([[20, 2], [50, 6], [100, 15], [200, 40]] as const).map(
@@ -164,6 +174,27 @@ function timelineFromSlices(slices: unknown, locale: FestivalLocale): TimelineSt
   return steps.length ? steps : null;
 }
 
+/**
+ * The festival pages follow the event's visibility in Prismic: while the event
+ * is hidden or unpublished they are not shown. Vercel previews stay open, like
+ * the demo flow, so the pages can be reviewed before launch.
+ */
+function isFestivalPublic(event: Event | null): boolean {
+  if (process.env.VERCEL_ENV === "preview") return true;
+  return event !== null && isEventVisible(event);
+}
+
+/** When the festival starts (ISO), from the event's start date in Prismic. */
+export async function fetchFestivalStart(): Promise<string> {
+  const event = await fetchEventFromCmsByUid(FESTIVAL_EVENT_UID).catch(() => null);
+  return event?.date_start?.toISOString() ?? FESTIVAL_STARTS_AT;
+}
+
+/** For festival pages that need nothing else from the event. */
+export async function fetchIsFestivalPublic(): Promise<boolean> {
+  return isFestivalPublic(await fetchEventFromCmsByUid(FESTIVAL_EVENT_UID).catch(() => null));
+}
+
 export async function loadFestival(locale: FestivalLocale): Promise<FestivalData> {
   const [event, products] = await Promise.all([
     fetchEventFromCmsByUid(FESTIVAL_EVENT_UID, locale).catch(() => null),
@@ -186,6 +217,7 @@ export async function loadFestival(locale: FestivalLocale): Promise<FestivalData
       label: seed.label[locale],
       note: seed.note[locale],
       price: product?.price ?? seed.fallbackPrice(batch),
+      compareAtPrice: product?.compareAtPrice ?? null,
       bonus: product?.walletTopupReward ?? 0,
       people: seed.people ?? 0,
       product,
@@ -206,6 +238,7 @@ export async function loadFestival(locale: FestivalLocale): Promise<FestivalData
     });
   }
   return {
+    isPublic: isFestivalPublic(event),
     demo,
     offers,
     timeline: timelineFromSlices(event?.slices, locale) ?? fallbackTimeline(locale),

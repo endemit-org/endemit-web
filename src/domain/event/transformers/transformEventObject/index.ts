@@ -27,6 +27,12 @@ export const transformEventObject = async (
       // emitting a null entry that crashes every consumer that maps artists.
       if (!artist || !artist.data) continue;
 
+      const hasImageOverride = Boolean(item.image_override?.url);
+      const imageDimensions =
+        (hasImageOverride
+          ? item.image_override.dimensions
+          : artist.data.image?.dimensions) ?? null;
+
       const imageUrl =
         item.image_override && item.image_override.url
           ? item.image_override.url
@@ -87,7 +93,10 @@ export const transformEventObject = async (
               // Empty repeatable entries in Prismic come through as null type/url.
               .filter(link => link.type && link.url)
           : [],
-        soundcloudUrl: (item as { soundcloud_url?: string }).soundcloud_url || null,
+        soundcloudUrl:
+          (item as { soundcloud_url?: string }).soundcloud_url || null,
+        hasImageOverride,
+        imageDimensions,
       });
     }
   }
@@ -173,8 +182,8 @@ export const transformEventObject = async (
     ticketGoal: (event.data as { ticket_goal?: number }).ticket_goal ?? null,
     incognito: (event.data as { incognito?: boolean }).incognito ?? false,
     hasCashlessPayments:
-      (event.data as { has_cashless_payments?: boolean }).has_cashless_payments ??
-      false,
+      (event.data as { has_cashless_payments?: boolean })
+        .has_cashless_payments ?? false,
     annotation: pickLocalized(event.data, "annotation", locale),
     type: event.data.event_type,
     theme: mapPageTheme(
