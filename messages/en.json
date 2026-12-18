@@ -152,7 +152,16 @@
     "liveNow": "LIVE NOW",
     "timeUntilPrefix": "in",
     "breadcrumb": "Artists",
-    "moreAbout": "More about {name}"
+    "moreAbout": "More about {name}",
+    "portraits": {
+      "title": "{name}, event by event",
+      "summary": "{count, plural, one {# event} other {# events}}",
+      "upcoming": "Coming up",
+      "billedAs": "Billed as {name}",
+      "alt": "{name} artwork for {event}",
+      "previous": "Previous",
+      "next": "Next"
+    }
   },
   "venues": {
     "eventsHostedAt": "Events hosted at {name}",
