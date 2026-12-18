@@ -2,11 +2,15 @@ import "server-only";
 
 import { fetchEventFromCmsByUid } from "@/domain/cms/operations/fetchEventFromCms";
 import { fetchProductFromCmsByUid } from "@/domain/cms/operations/fetchProductFromCms";
+import { isEventVisible } from "@/domain/event/businessLogic";
+import type { Event } from "@/domain/event/types/event";
 import { isProductSellable } from "@/domain/product/businessLogic";
 import type { Product } from "@/domain/product/types/product";
 import type { FestivalLocale } from "./copy";
 
 export const FESTIVAL_EVENT_UID = "endemit-festival-2027";
+/** Gates open, Friday 13 August 2027 at 15:00 in Libeliče. Used when the event cannot be read. */
+const FESTIVAL_STARTS_AT = "2027-08-13T13:00:00Z";
 
 /** "ticket" is a weekend ticket, "day" a ticket for one evening. */
 export type OfferKind = "ticket" | "day" | "tent" | "bus" | "topup";
@@ -46,6 +50,8 @@ export type FestivalData = {
   showLineup: boolean;
   /** Walk-through mode: the whole purchase can be clicked through, nothing is charged. */
   demo: boolean;
+  /** False while the festival event is hidden; the pages then send visitors home. */
+  isPublic: boolean;
 };
 
 /**
@@ -168,6 +174,27 @@ function timelineFromSlices(slices: unknown, locale: FestivalLocale): TimelineSt
   return steps.length ? steps : null;
 }
 
+/**
+ * The festival pages follow the event's visibility in Prismic: while the event
+ * is hidden or unpublished they are not shown. Vercel previews stay open, like
+ * the demo flow, so the pages can be reviewed before launch.
+ */
+function isFestivalPublic(event: Event | null): boolean {
+  if (process.env.VERCEL_ENV === "preview") return true;
+  return event !== null && isEventVisible(event);
+}
+
+/** When the festival starts (ISO), from the event's start date in Prismic. */
+export async function fetchFestivalStart(): Promise<string> {
+  const event = await fetchEventFromCmsByUid(FESTIVAL_EVENT_UID).catch(() => null);
+  return event?.date_start?.toISOString() ?? FESTIVAL_STARTS_AT;
+}
+
+/** For festival pages that need nothing else from the event. */
+export async function fetchIsFestivalPublic(): Promise<boolean> {
+  return isFestivalPublic(await fetchEventFromCmsByUid(FESTIVAL_EVENT_UID).catch(() => null));
+}
+
 export async function loadFestival(locale: FestivalLocale): Promise<FestivalData> {
   const [event, products] = await Promise.all([
     fetchEventFromCmsByUid(FESTIVAL_EVENT_UID, locale).catch(() => null),
@@ -211,6 +238,7 @@ export async function loadFestival(locale: FestivalLocale): Promise<FestivalData
     });
   }
   return {
+    isPublic: isFestivalPublic(event),
     demo,
     offers,
     timeline: timelineFromSlices(event?.slices, locale) ?? fallbackTimeline(locale),

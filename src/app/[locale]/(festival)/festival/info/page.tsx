@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import EndemitLogo from "@/app/_components/icon/EndemitLogo";
 import { festivalCopy, type FestivalLocale } from "@/app/_components/festival/copy";
+import { fetchIsFestivalPublic } from "@/app/_components/festival/data";
 import styles from "@/app/_components/festival/festival.module.css";
-import { Link } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 
 type PageProps = { params: Promise<{ locale: string }> };
+
+// Re-checks the event's visibility every five minutes, like the landing page.
+export const revalidate = 300;
 
 const toLocale = (locale: string): FestivalLocale => (locale === "en" ? "en" : "sl");
 
@@ -17,6 +21,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function FestivalInfoPage({ params }: PageProps) {
   const locale = toLocale((await params).locale);
   setRequestLocale(locale);
+  if (!(await fetchIsFestivalPublic())) redirect({ href: "/", locale });
   const t = festivalCopy[locale];
   const blocks = [...t.stay, ...t.food, t.codex, t.wallet, t.location];
 
