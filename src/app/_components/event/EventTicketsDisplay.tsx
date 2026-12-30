@@ -10,6 +10,7 @@ import ImageWithFallback from "@/app/_components/content/ImageWithFallback";
 import ProductAddToCart from "@/app/_components/product/ProductAddToCart";
 import { isEventCompleted } from "@/domain/event/businessLogic";
 import Banner from "@/app/_components/ui/Banner";
+import RichTextDisplay from "@/app/_components/content/RichTextDisplay";
 import Accordion from "@/app/_components/content/Accordion";
 import { formatPrice } from "@/lib/util/formatting";
 import TicketIcon from "@/app/_components/icon/TicketIcon";
@@ -219,6 +220,20 @@ export default function EventTicketDisplay({
       content = (
         <Banner title={t("ticketsDisplay.batchSoldOut")}>
           {t("ticketsDisplay.batchSoldOutBanner")}
+        </Banner>
+      );
+    }
+
+    // Copy written for this event in Prismic replaces the default banner
+    const { soldOutMessage } = event.tickets;
+    if (soldOutMessage) {
+      content = (
+        <Banner title={soldOutMessage.title}>
+          {soldOutMessage.details && (
+            <div className="[&>p:last-child]:mb-0">
+              <RichTextDisplay richText={soldOutMessage.details} />
+            </div>
+          )}
         </Banner>
       );
     }

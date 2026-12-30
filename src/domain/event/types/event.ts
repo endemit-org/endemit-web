@@ -62,6 +62,14 @@ export type Event = {
     shouldSellTickets: boolean;
     available: boolean;
     productIds: string[];
+    /**
+     * Custom banner shown once every ticket is sold out. Null when the CMS has
+     * no copy for the current locale — the default message is used instead.
+     */
+    soldOutMessage: {
+      title: string | null;
+      details: RichTextField | null;
+    } | null;
   };
   cashTicketPrice: number | null;
   /** Admin-only sales target; sales may exceed it. */

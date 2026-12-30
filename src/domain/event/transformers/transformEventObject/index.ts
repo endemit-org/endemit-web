@@ -1,12 +1,45 @@
 import { Event } from "@/domain/event/types/event";
 
-import { asLink, asText, isFilled } from "@prismicio/client";
+import {
+  asLink,
+  asText,
+  isFilled,
+  type KeyTextField,
+  type RichTextField,
+} from "@prismicio/client";
 import { EventDocument } from "@/prismicio-types";
 import { convertMinutesToMs } from "@/lib/util/converters";
 import { getBlurDataURL } from "@/lib/util/util";
 import { pickLocalized } from "@/domain/cms/pickLocalized";
 import { mapPageTheme } from "@/domain/event/config/pageThemes";
 import type { AppLocale } from "@/i18n/routing";
+
+/**
+ * Deliberately not `pickLocalized`: a blank locale falls back to the default
+ * message in that same language, not to the English custom copy. Title and
+ * details are taken together, so a custom title is never paired with default
+ * details that may contradict it.
+ */
+const getSoldOutMessage = (
+  data: EventDocument["data"],
+  locale: AppLocale
+): Event["tickets"]["soldOutMessage"] => {
+  const fields = data as {
+    sold_out_title?: KeyTextField;
+    sold_out_title_sl?: KeyTextField;
+    sold_out_details?: RichTextField;
+    sold_out_details_sl?: RichTextField;
+  };
+  const rawTitle =
+    locale === "sl" ? fields.sold_out_title_sl : fields.sold_out_title;
+  const rawDetails =
+    locale === "sl" ? fields.sold_out_details_sl : fields.sold_out_details;
+
+  const title = rawTitle?.trim() || null;
+  const details = isFilled.richText(rawDetails) ? rawDetails : null;
+
+  return title || details ? { title, details } : null;
+};
 
 export const transformEventObject = async (
   event: EventDocument,
@@ -176,6 +209,7 @@ export const transformEventObject = async (
       shouldSellTickets: !event.data.free_admission,
       available: ticketProductIds.length > 0,
       productIds: ticketProductIds,
+      soldOutMessage: getSoldOutMessage(event.data, locale),
     },
     cashTicketPrice:
       (event.data as { cash_ticket_price?: number }).cash_ticket_price ?? null,

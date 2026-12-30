@@ -408,6 +408,38 @@
           "label": "Ticket goal (admin-only sales target)",
           "placeholder": ""
         }
+      },
+      "sold_out_title": {
+        "type": "Text",
+        "config": {
+          "label": "Sold out message title",
+          "placeholder": "(Optional) Shown when all tickets are sold out. Leave title and details blank for the default message"
+        }
+      },
+      "sold_out_details": {
+        "type": "StructuredText",
+        "config": {
+          "label": "Sold out message details",
+          "placeholder": "(Optional) Shown when all tickets are sold out. Leave title and details blank for the default message",
+          "allowTargetBlank": true,
+          "multi": "paragraph,strong,em,hyperlink"
+        }
+      },
+      "sold_out_title_sl": {
+        "type": "Text",
+        "config": {
+          "label": "Sold out message title (SL)",
+          "placeholder": "(Optional) Shown when all tickets are sold out. Leave title and details blank for the default message"
+        }
+      },
+      "sold_out_details_sl": {
+        "type": "StructuredText",
+        "config": {
+          "label": "Sold out message details (SL)",
+          "placeholder": "(Optional) Shown when all tickets are sold out. Leave title and details blank for the default message",
+          "allowTargetBlank": true,
+          "multi": "paragraph,strong,em,hyperlink"
+        }
       }
     },
     "Rich content": {
