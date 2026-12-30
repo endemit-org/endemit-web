@@ -40,6 +40,8 @@ export type Event = {
   uid: string;
   name: string;
   description: string | null;
+  /** Optional production credits, shown below the lineup. */
+  credits: RichTextField | null;
   coverImage: CmsImage | null;
   promoImage: CmsImage | null;
   video: string | null;

@@ -20,6 +20,7 @@ import { getResizedPrismicImage } from "@/lib/util/util";
 import { isEventCompleted, isEventVisible } from "@/domain/event/businessLogic";
 import ArtistCarousel from "@/app/_components/artist/ArtistCarousel";
 import { buildOpenGraphImages, buildOpenGraphObject } from "@/lib/util/seo";
+import RichTextDisplay from "@/app/_components/content/RichTextDisplay";
 import EventTicketDisplay from "@/app/_components/event/EventTicketsDisplay";
 import EventIncognitoCard from "@/app/_components/event/EventIncognitoCard";
 import EventTicketBuyModal from "@/app/_components/event/EventTicketBuyModal";
@@ -154,10 +155,17 @@ export default async function EventPage({
     defaultContent.push({
       label: t("tabs.lineup"),
       content: (
-        <EventLineUp
-          artists={event.artists}
-          showArtistTimes={event.options.showArtistTimes}
-        />
+        <>
+          <EventLineUp
+            artists={event.artists}
+            showArtistTimes={event.options.showArtistTimes}
+          />
+          {event.credits && (
+            <div className="event-credits mt-6 text-center text-balance text-sm leading-relaxed text-neutral-400">
+              <RichTextDisplay richText={event.credits} />
+            </div>
+          )}
+        </>
       ),
       id: "lineup",
       sortingWeight: 300,

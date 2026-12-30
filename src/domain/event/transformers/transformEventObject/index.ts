@@ -142,6 +142,14 @@ export const transformEventObject = async (
       const d = pickLocalized(event.data, "description", locale);
       return d ? asText(d) : null;
     })(),
+    credits: (() => {
+      const credits = pickLocalized(
+        event.data as { credits?: RichTextField },
+        "credits",
+        locale
+      );
+      return isFilled.richText(credits) ? credits : null;
+    })(),
     coverImage: event.data.cover_image
       ? {
           src: event.data.cover_image.url,

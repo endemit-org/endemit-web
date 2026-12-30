@@ -244,6 +244,24 @@
             }
           }
         }
+      },
+      "credits": {
+        "type": "StructuredText",
+        "config": {
+          "label": "Credits",
+          "placeholder": "(Optional) Shown below the lineup, e.g. Lights & production: Name, Name",
+          "allowTargetBlank": true,
+          "multi": "paragraph,strong,em,hyperlink"
+        }
+      },
+      "credits_sl": {
+        "type": "StructuredText",
+        "config": {
+          "label": "Credits (SL)",
+          "placeholder": "(Optional) Shown below the lineup, e.g. Lights & production: Name, Name",
+          "allowTargetBlank": true,
+          "multi": "paragraph,strong,em,hyperlink"
+        }
       }
     },
     "Attributes": {
