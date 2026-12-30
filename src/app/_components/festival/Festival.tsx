@@ -266,7 +266,7 @@ type Legal = { text: string; links: { href: string; label: string }[] } | null;
 export default function Festival({ locale, data, legal = null }: { locale: FestivalLocale; data: FestivalData; legal?: Legal }) {
   const t = festivalCopy[locale];
   const now = Date.now();
-  const dateFormat = new Intl.DateTimeFormat(locale === "sl" ? "sl-SI" : "en-GB", { day: "numeric", month: "short" });
+  const dateFormat = new Intl.DateTimeFormat(locale === "sl" ? "sl-SI" : "en-GB", { day: "numeric", month: "short", timeZone: "Europe/Ljubljana" });
   const clipLabels = { open: t.clipOpen, close: t.clipClose, gallery: t.galleryAll };
   // The batch on sale, or the next one to open: later batches fade with distance from it.
   const current = Math.max(0, data.timeline.findIndex(step => stepState(step, now) !== "done"));

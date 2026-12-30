@@ -137,3 +137,44 @@ button:focus {
     display: none;
   }
 }
+
+/* Event credits: CMS lines run together like film credits, separated by dots.
+   Each line slowly glows in turn, as if a stage light passes over it. */
+.event-credits p {
+  display: inline;
+  animation: credits-glow 9s ease-in-out infinite;
+}
+.event-credits p:empty {
+  display: none;
+}
+.event-credits p:nth-of-type(3n + 2) {
+  animation-delay: 3s;
+}
+.event-credits p:nth-of-type(3n) {
+  animation-delay: 6s;
+}
+.event-credits strong {
+  font-weight: 400;
+}
+/* The no-break space keeps the dot at the end of a line, never at the start */
+.event-credits p + p::before {
+  content: "\00a0· ";
+  font-weight: 700;
+}
+@keyframes credits-glow {
+  0%,
+  60%,
+  100% {
+    color: rgb(163 163 163);
+    text-shadow: 0 0 0 rgb(255 214 153 / 0);
+  }
+  30% {
+    color: rgb(245 235 220);
+    text-shadow: 0 0 10px rgb(255 214 153 / 0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-credits p {
+    animation: none;
+  }
+}

@@ -40,6 +40,9 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
   return {
     locale,
+    // Without this next-intl formats in the server's zone (UTC on Vercel), which
+    // shows a date set to midnight in Prismic as the day before.
+    timeZone: "Europe/Ljubljana",
     messages: (await import(`../../messages/${locale}.json`)).default,
   };
 });
