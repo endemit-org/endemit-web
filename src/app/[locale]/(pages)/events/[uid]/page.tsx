@@ -155,7 +155,9 @@ export default async function EventPage({
     defaultContent.push({
       label: t("tabs.lineup"),
       content: (
-        <>
+        // A real element, not a fragment: with a fragment here, prerendering
+        // fails on some events ("reading '$$typeof'") in production builds.
+        <div>
           <EventLineUp
             artists={event.artists}
             showArtistTimes={event.options.showArtistTimes}
@@ -165,7 +167,7 @@ export default async function EventPage({
               <RichTextDisplay richText={event.credits} />
             </div>
           )}
-        </>
+        </div>
       ),
       id: "lineup",
       sortingWeight: 300,
