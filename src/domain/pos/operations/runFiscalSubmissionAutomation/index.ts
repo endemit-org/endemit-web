@@ -91,7 +91,7 @@ export async function submitPendingInvoices(invoiceIds?: string[]) {
 /**
  * Fallback submission of fiscal invoices to FURS: the payment request
  * already tried inline; this re-fires on each issued invoice and sweeps
- * every 30 minutes (daily outside production) for anything still pending
+ * every 3 hours (daily outside production) for anything still pending
  * (legal window: 2 working days).
  *
  * Deliberately not wrapped in step.run: a step would double the executions
@@ -107,7 +107,7 @@ export const runFiscalSubmissionAutomation = inngest.createFunction(
       { event: "pos/fiscal.invoice.created" },
       {
         cron: cronByEnvironment({
-          production: "*/30 * * * *", // Every 30 minutes
+          production: "0 */3 * * *", // Every 3 hours
           other: "0 5 * * *", // Daily
         }),
       },
