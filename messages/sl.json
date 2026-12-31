@@ -979,9 +979,9 @@
       "questions": "Če imaš vprašanja, piši naši podpori na <link>endemit@endemit.org</link>"
     },
     "eventReminder": {
-      "subject": "Jutri: {eventName} - {count, plural, one {karta te čaka!} two {karti ({count}) te čakata!} few {karte ({count}) te čakajo!} other {karte ({count}) te čakajo!}}",
+      "subject": "Jutri: {eventName} - {count, plural, one {karta te čaka!} two {{count} karti te čakata!} few {{count} karte te čakajo!} other {{count} kart te čaka!}}",
       "heading": "Event {eventName} je jutri!",
-      "intro": "{count, plural, one {Karta za {eventName} je priložena in pripravljena za jutri. Ob vhodu jo pokaži za potrditev. Uporabiš lahko tudi povezavo do digitalne karte ali jo dodaš v Apple Wallet. Se vidimo na floru!} two {Karti ({count}) za {eventName} sta priloženi in pripravljeni za jutri. Ob vhodu ju pokaži za potrditev. Uporabiš lahko tudi povezavi do digitalnih kart ali ju dodaš v Apple Wallet. Se vidimo na floru!} few {Karte ({count}) za {eventName} so priložene in pripravljene za jutri. Ob vhodu jih pokaži za potrditev. Uporabiš lahko tudi povezave do digitalnih kart ali jih dodaš v Apple Wallet. Se vidimo na floru!} other {Karte ({count}) za {eventName} so priložene in pripravljene za jutri. Ob vhodu jih pokaži za potrditev. Uporabiš lahko tudi povezave do digitalnih kart ali jih dodaš v Apple Wallet. Se vidimo na floru!}}",
+      "intro": "{count, plural, one {Karta za {eventName} je priložena in pripravljena za jutri. Ob vhodu jo pokaži za potrditev. Uporabiš lahko tudi povezavo do digitalne karte ali jo dodaš v Apple Wallet. Se vidimo na floru!} two {{count} karti za {eventName} sta priloženi in pripravljeni za jutri. Ob vhodu ju pokaži za potrditev. Uporabiš lahko tudi povezavi do digitalnih kart ali ju dodaš v Apple Wallet. Se vidimo na floru!} few {{count} karte za {eventName} so priložene in pripravljene za jutri. Ob vhodu jih pokaži za potrditev. Uporabiš lahko tudi povezave do digitalnih kart ali jih dodaš v Apple Wallet. Se vidimo na floru!} other {{count} kart za {eventName} je priloženih in pripravljenih za jutri. Ob vhodu jih pokaži za potrditev. Uporabiš lahko tudi povezave do digitalnih kart ali jih dodaš v Apple Wallet. Se vidimo na floru!}}",
       "date": "Datum:",
       "location": "Plac:",
       "lineup": "Zasedba",
