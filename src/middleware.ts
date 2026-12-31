@@ -115,8 +115,26 @@ function isBot(request: NextRequest): boolean {
 }
 
 /**
+ * Visitor country, or null when unknown.
+ *
+ * Production sits behind the Cloudflare proxy, so Vercel sees the IP of a
+ * Cloudflare edge (e.g. Milan) and `x-vercel-ip-country` names the edge's
+ * country, not the visitor's. Cloudflare passes the real one in
+ * `cf-ipcountry`; Vercel's header is only trusted on direct requests.
+ */
+function resolveCountry(request: NextRequest): string | null {
+  if (request.headers.has("cf-ray")) {
+    const country = request.headers.get("cf-ipcountry");
+    // XX = unknown, T1 = Tor
+    return country && country !== "XX" && country !== "T1" ? country : null;
+  }
+
+  return request.headers.get("x-vercel-ip-country");
+}
+
+/**
  * Resolve the locale for an unprefixed request.
- * Precedence: manual switch cookie > Vercel IP geolocation > Slovenian default.
+ * Precedence: manual switch cookie > IP geolocation > Slovenian default.
  * The browser Accept-Language header is intentionally ignored.
  */
 function resolveLocale(request: NextRequest): "sl" | "en" {
@@ -125,7 +143,7 @@ function resolveLocale(request: NextRequest): "sl" | "en" {
     return cookieLocale;
   }
 
-  const country = request.headers.get("x-vercel-ip-country");
+  const country = resolveCountry(request);
   // Geo available and not Slovenia -> English. Geo unavailable -> default (sl).
   if (country && country !== "SI") {
     return "en";
