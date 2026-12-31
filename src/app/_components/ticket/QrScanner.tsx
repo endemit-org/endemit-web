@@ -31,9 +31,9 @@ type Props = {
 // so it is rejected without a server round trip.
 const TICKET_CODE_PATTERN = /^E2\.[A-Z0-9]{1,12}\.[A-Z2-7]{16}$/i;
 
-// A valid ticket clears itself; anything else waits for a tap so a rejection
-// can't be missed.
-const SUCCESS_DISMISS_MS = 1200;
+// A valid ticket clears itself, or sooner with a tap; anything else waits for a
+// tap so a rejection can't be missed.
+const SUCCESS_DISMISS_MS = 3000;
 
 // The phone that was just scanned usually stays in view for a moment. Without
 // this it would be read again and reported as "already scanned".
@@ -232,6 +232,26 @@ export default function QRScanner({
       onClick={dismissOutcome}
       className={`absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-white ${TONE_STYLES[current.tone].card}`}
     >
+      {/* Visual cue only: the whole card is the button, so a near miss on the
+          X still closes it. */}
+      <span
+        aria-hidden
+        className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/25"
+      >
+        <svg
+          className="h-7 w-7"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2.5}
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </span>
       <div className="flex items-center gap-4">
         {current.tone === "success" ? (
           <AnimatedSuccessIcon strokeWidth={7} />
