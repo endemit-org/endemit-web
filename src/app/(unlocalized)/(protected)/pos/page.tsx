@@ -34,7 +34,11 @@ export default async function PosPage() {
             where: { item: { status: "ACTIVE" } },
           },
           _count: {
-            select: { orders: { where: { status: "PENDING" } } },
+            select: {
+              orders: {
+                where: { status: "PENDING", expiresAt: { gt: new Date() } },
+              },
+            },
           },
           orders: {
             where: { status: "PAID" },

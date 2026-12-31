@@ -69,6 +69,7 @@ export default async function PosRegisterPage({ params }: Props) {
       registerId,
       sellerId: user.id,
       status: "PENDING",
+      expiresAt: { gt: new Date() },
     },
     include: {
       items: {

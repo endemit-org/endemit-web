@@ -1,6 +1,7 @@
 import "server-only";
 
 import { inngest } from "@/lib/services/inngest";
+import { cronByEnvironment } from "@/lib/services/inngest/cron";
 import { prisma } from "@/lib/services/prisma";
 import { isFursConfigured } from "@/lib/services/furs/cert";
 import { submitInvoice } from "@/lib/services/furs/client";
@@ -90,8 +91,11 @@ export async function submitPendingInvoices(invoiceIds?: string[]) {
 /**
  * Fallback submission of fiscal invoices to FURS: the payment request
  * already tried inline; this re-fires on each issued invoice and sweeps
- * every 10 minutes for anything still pending (legal window: 2 working
- * days).
+ * every 30 minutes (daily outside production) for anything still pending
+ * (legal window: 2 working days).
+ *
+ * Deliberately not wrapped in step.run: a step would double the executions
+ * billed per sweep, and submitPendingInvoices is safe to re-run as a whole.
  */
 export const runFiscalSubmissionAutomation = inngest.createFunction(
   {
@@ -101,12 +105,15 @@ export const runFiscalSubmissionAutomation = inngest.createFunction(
     concurrency: { limit: 1 },
     triggers: [
       { event: "pos/fiscal.invoice.created" },
-      { cron: "*/10 * * * *" },
+      {
+        cron: cronByEnvironment({
+          production: "*/30 * * * *", // Every 30 minutes
+          other: "0 5 * * *", // Daily
+        }),
+      },
     ],
   },
-  async ({ step }) => {
-    return await step.run("submit-pending-invoices", async () => {
-      return await submitPendingInvoices();
-    });
+  async () => {
+    return await submitPendingInvoices();
   }
 );

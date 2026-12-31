@@ -49,6 +49,7 @@ export async function GET(
         orders: {
           where: {
             status: "PENDING",
+            expiresAt: { gt: new Date() },
             sellerId: user.id,
           },
           orderBy: { createdAt: "desc" },

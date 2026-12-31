@@ -28,7 +28,11 @@ export async function GET() {
               },
             },
             _count: {
-              select: { orders: { where: { status: "PENDING" } } },
+              select: {
+                orders: {
+                  where: { status: "PENDING", expiresAt: { gt: new Date() } },
+                },
+              },
             },
           },
         },
