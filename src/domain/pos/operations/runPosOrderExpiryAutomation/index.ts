@@ -1,53 +1,65 @@
 import "server-only";
 
 import { inngest } from "@/lib/services/inngest";
+import { cronByEnvironment } from "@/lib/services/inngest/cron";
 import { prisma } from "@/lib/services/prisma";
 import { broadcastToChannel } from "@/lib/services/supabase/broadcast";
 import { bustOnPosOrderCreated } from "@/lib/services/cache";
 
 /**
  * Scheduled function that expires pending POS orders that have passed their expiry time.
- * Runs every 10 minutes so stale orders leave the register queue promptly.
+ * Housekeeping only, so hourly (daily outside production) is enough: register
+ * queues filter out expired orders and payment rejects them on their own.
  */
 export const runPosOrderExpiryAutomation = inngest.createFunction(
   {
     id: "pos-order-expiry",
     retries: 3,
-    triggers: [{ cron: "*/10 * * * *" }], // Every 10 minutes
+    triggers: [
+      {
+        cron: cronByEnvironment({
+          production: "0 * * * *", // Hourly
+          other: "30 5 * * *", // Daily
+        }),
+      },
+    ],
   },
   async ({ step }) => {
-    const expiredOrders = await step.run("find-expired-orders", async () => {
-      return await prisma.posOrder.findMany({
-        where: {
-          status: "PENDING",
-          expiresAt: {
-            lt: new Date(),
+    // One step for both queries: an idle sweep then costs two executions
+    const { expiredOrders, autoCompleted } = await step.run(
+      "sweep",
+      async () => {
+        // Forgotten "to serve" orders auto-complete after 6h so the boards
+        // never clog — runs every sweep regardless of expirations
+        const completed = await prisma.posOrder.updateMany({
+          where: {
+            fulfillmentStatus: "OPEN",
+            paidAt: { lt: new Date(Date.now() - 6 * 60 * 60 * 1000) },
           },
-        },
-        select: {
-          id: true,
-          shortCode: true,
-          registerId: true,
-          customerId: true,
-        },
-      });
-    });
+          data: {
+            fulfillmentStatus: "COMPLETED",
+            fulfilledAt: new Date(),
+          },
+        });
 
-    // Forgotten "to serve" orders auto-complete after 6h so the boards
-    // never clog — runs every sweep regardless of expirations
-    const autoCompleted = await step.run("auto-complete-stale", async () => {
-      const result = await prisma.posOrder.updateMany({
-        where: {
-          fulfillmentStatus: "OPEN",
-          paidAt: { lt: new Date(Date.now() - 6 * 60 * 60 * 1000) },
-        },
-        data: {
-          fulfillmentStatus: "COMPLETED",
-          fulfilledAt: new Date(),
-        },
-      });
-      return result.count;
-    });
+        const expired = await prisma.posOrder.findMany({
+          where: {
+            status: "PENDING",
+            expiresAt: {
+              lt: new Date(),
+            },
+          },
+          select: {
+            id: true,
+            shortCode: true,
+            registerId: true,
+            customerId: true,
+          },
+        });
+
+        return { expiredOrders: expired, autoCompleted: completed.count };
+      }
+    );
 
     if (expiredOrders.length === 0) {
       return { expired: 0, autoCompleted };
